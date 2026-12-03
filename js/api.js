@@ -3,7 +3,28 @@
    À inclure dans les pages qui appellent le backend
    ======================================== */
 
-const API_BASE = 'http://localhost:4000/api';
+/* URL de l'API :
+   - En local  → http://localhost:4000/api
+   - En prod   → mets l'URL de ton backend ci-dessous
+   Tu peux aussi définir window.LOOKFORHOME_API avant de charger ce script.
+*/
+function mediaUrl(path) {
+  if (!path) return '';
+  if (/^https?:\/\//i.test(path)) return path;
+  const base = (typeof API_BASE !== 'undefined' ? API_BASE : '').replace(/\/api\/?$/, '');
+  if (path.startsWith('/')) return base + path;
+  return base + '/uploads/' + path.replace(/^uploads\//, '');
+}
+
+const API_BASE = (typeof window !== 'undefined' && window.LOOKFORHOME_API)
+  ? window.LOOKFORHOME_API
+  : (
+      // ⚠️ PRODUCTION : remplace par l'URL réelle de ton backend (Railway, Render, etc.)
+      // Exemple : 'https://lookforhome-api.up.railway.app/api'
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+        ? 'http://localhost:4000/api'
+        : 'https://lookforhome-backend-production.up.railway.app/api'  // ← À MODIFIER
+    );
 
 /**
  * Récupère le token stocké
@@ -55,8 +76,17 @@ const ListingsAPI = {
 
 // ---------- Visites ----------
 const VisitsAPI = {
-  unlock: (listingId, paymentMethod = 'MTN_MOMO') =>
-    api('POST', '/visits/unlock', { listingId, paymentMethod }),
+  initiate: (listingId, phone, paymentMethod = 'MTN_MOMO') =>
+    api('POST', '/visits/initiate', { listingId, phone, paymentMethod }),
+  status: (transactionId) => api('GET', `/visits/status/${transactionId}`),
+  confirmSimulation: (transactionIdOrObj) => {
+    const body = typeof transactionIdOrObj === 'object' && transactionIdOrObj
+      ? transactionIdOrObj
+      : { transactionId: transactionIdOrObj };
+    return api('POST', '/visits/confirm-simulation', body);
+  },
+  unlock: (listingId, paymentMethod = 'MTN_MOMO', transactionId = null) =>
+    api('POST', '/visits/unlock', { listingId, paymentMethod, transactionId }),
   myUnlocks: () => api('GET', '/visits/my-unlocks'),
 };
 
@@ -78,7 +108,7 @@ const AdminAPI = {
   landlords: () => api('GET', '/admin/landlords'),
   tenants: () => api('GET', '/admin/tenants'),
   submissions: () => api('GET', '/admin/submissions'),
-  approve: (id, visitPrice) => api('PATCH', `/admin/listings/${id}/approve`, { visitPrice }),
+  approve: (id, body = {}) => api('PATCH', '/admin/listings/' + id + '/approve', typeof body === 'object' ? body : { visitPrice: body }),
   reject: (id) => api('PATCH', `/admin/listings/${id}/reject`),
   listings: () => api('GET', '/admin/listings'),
   publish: (payload) => api('POST', '/admin/listings', payload),
