@@ -15,7 +15,7 @@ async function register(req, res) {
       return res.status(400).json({ error: 'Champs obligatoires manquants' });
     }
 
-    const allowedRoles = ['LANDLORD', 'TENANT', 'DRIVER'];
+    const allowedRoles = ['LANDLORD', 'TENANT'];
     if (!allowedRoles.includes(role)) {
       return res.status(400).json({ error: 'Rôle invalide' });
     }

@@ -191,6 +191,9 @@ document.addEventListener('DOMContentLoaded', () => {
           neighborhood,
           description,
           images: imageUrls,
+          priceMonth: document.getElementById('priceMonth')?.value || null,
+          priceDay: document.getElementById('priceDay')?.value || null,
+          priceNight: document.getElementById('priceNight')?.value || null,
         });
 
         alert('Soumission envoyée avec succès ! Elle sera examinée par l’équipe admin.');

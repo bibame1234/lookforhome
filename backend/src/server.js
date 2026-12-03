@@ -47,6 +47,15 @@ async function start() {
   try {
     await prisma.$connect();
     console.log('✅ Connexion à la base de données OK');
+    try {
+      // Une seule fois : anciennes annonces sans ville → SANGMELIMA
+      await prisma.listing.updateMany({
+        where: { OR: [{ city: null }, { city: '' }] },
+        data: { city: 'SANGMELIMA' },
+      });
+    } catch (e) {
+      console.warn('city migrate:', e.message);
+    }
 
     const settings = await prisma.setting.findFirst();
     if (!settings) {

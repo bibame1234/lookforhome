@@ -5,102 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Connexion – LookForHome</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            primary: '#0B3D6E',
-            secondary: '#1565C0',
-            accent: '#1E90FF',
-            light: '#B3E0FF',
-            bg: '#F0F7FF',
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          }
-        }
-      }
-    }
-  </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>tailwind.config={theme:{extend:{colors:{primary:'#0B3D6E',secondary:'#1565C0',accent:'#1E90FF',light:'#B3E0FF',bg:'#F0F7FF'}}}}</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
-
-  </head>
-<body class="bg-bg min-h-screen flex flex-col">
-
-  <header class="bg-white shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+</head>
+<body class="bg-bg min-h-screen">
+  <header class="bg-white border-b border-light/60">
+    <div class="max-w-lg mx-auto px-4 h-16 flex items-center">
       <a href="index.html"><span class="brand-text">LOOKFORHOME</span></a>
-      <a href="register.html" class="text-sm font-medium text-accent hover:underline">Créer un compte</a>
     </div>
   </header>
-
-  <main class="flex-1 flex items-center justify-center p-4 py-12">
-    <div class="w-full max-w-md">
-      <div class="bg-white rounded-2xl shadow-lg border border-light/50 p-8">
-        <div class="text-center mb-8">
-          <h1 class="text-2xl font-bold text-primary mb-2">Connexion</h1>
-          <p class="text-secondary text-sm">Accédez à votre espace LookForHome</p>
-        </div>
-
-        <!-- Role tabs -->
-        <div class="flex rounded-xl bg-bg p-1 mb-6">
-          <button type="button" data-role="tenant" class="role-tab flex-1 py-2.5 text-sm font-medium rounded-lg bg-accent text-white transition">Locataire</button>
-          <button type="button" data-role="landlord" class="role-tab flex-1 py-2.5 text-sm font-medium rounded-lg text-secondary transition">Bailleur</button>
-          <button type="button" data-role="admin" class="role-tab flex-1 py-2.5 text-sm font-medium rounded-lg text-secondary transition">Admin</button>
-        </div>
-
-        <form id="loginForm" class="space-y-5">
-          <input type="hidden" id="role" value="tenant">
-
-          <div>
-            <label class="block text-sm font-medium text-primary mb-1.5">Adresse email</label>
-            <input type="email" required placeholder="exemple@email.com"
-              class="w-full px-4 py-3 rounded-xl border border-light focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition">
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-primary mb-1.5">Mot de passe</label>
-            <input type="password" required placeholder="••••••••"
-              class="w-full px-4 py-3 rounded-xl border border-light focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition">
-          </div>
-
-          <div id="adminCodeField" class="hidden">
-            <label class="block text-sm font-medium text-primary mb-1.5">Code administrateur</label>
-            <input type="text" placeholder="Code secret admin"
-              class="w-full px-4 py-3 rounded-xl border border-light focus:border-accent focus:ring-2 focus:ring-accent/20 outline-none transition">
-          </div>
-
-          <div class="flex items-center justify-between text-sm">
-            <label class="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" class="rounded border-light text-accent focus:ring-accent">
-              <span class="text-secondary">Se souvenir de moi</span>
-            </label>
-            <a href="#" class="text-accent hover:underline">Mot de passe oublié ?</a>
-          </div>
-
-          <button type="submit"
-            class="w-full py-3.5 rounded-xl font-semibold text-white bg-accent hover:bg-secondary transition shadow-md">
-            Se connecter
-          </button>
-        </form>
-
-        <p class="mt-6 text-center text-sm text-secondary">
-          Pas encore de compte ?
-          <a href="register.html" class="text-accent font-medium hover:underline">S’inscrire</a>
-        </p>
+  <main class="max-w-lg mx-auto px-4 py-10">
+    <h1 class="text-2xl font-bold text-primary mb-6">Connexion</h1>
+    <form id="loginForm" class="bg-white rounded-2xl shadow-sm border border-light/50 p-6 space-y-5">
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1.5">Adresse email</label>
+        <input type="email" required class="w-full border border-light rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-accent outline-none" placeholder="email@exemple.com">
       </div>
-
-      <p class="mt-6 text-center text-xs text-secondary">
-        En vous connectant, vous acceptez notre
-        <a href="privacy.html" class="underline">politique de confidentialité</a>.
-      </p>
-    </div>
+      <div>
+        <label class="block text-sm font-medium text-primary mb-1.5">Mot de passe</label>
+        <input type="password" required class="w-full border border-light rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-accent outline-none">
+      </div>
+      <p id="loginError" class="text-sm text-red-600 hidden"></p>
+      <button type="submit" class="w-full py-3.5 rounded-xl font-semibold text-white bg-accent hover:bg-secondary">Se connecter</button>
+      <p class="text-center text-sm text-secondary">Pas de compte ? <a href="register.html" class="text-accent font-medium">S'inscrire</a></p>
+    </form>
   </main>
-<script src="js/api.js"></script>
+  <script src="js/api.js"></script>
   <script src="js/login.js"></script>
 </body>
 </html>

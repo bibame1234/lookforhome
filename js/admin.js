@@ -58,6 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (btn.dataset.tab === 'tenants') loadTenants();
       if (btn.dataset.tab === 'visits') loadVisits();
       if (btn.dataset.tab === 'settings') loadSettings();
+      if (btn.dataset.tab === 'vehicles') loadVehiclesAdmin();
     });
   });
 
@@ -122,7 +123,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const liv = (document.getElementById('adminLivingRooms') || {}).value;
       const water = (document.getElementById('adminWater') || {}).value;
       const elec = (document.getElementById('adminElectricity') || {}).value;
-      const visitPrice = Number((document.getElementById('adminVisitPrice') || {}).value) || 2000;
+      const freeEl = document.getElementById('adminVisitFree');
+      const rawPrice = (document.getElementById('adminVisitPrice') || {}).value;
+      const visitPrice = (freeEl && freeEl.checked) ? 0 : (rawPrice === '' || rawPrice === undefined ? 2000 : Number(rawPrice));
 
       const btn = publishForm.querySelector('button[type="submit"]');
       const originalText = btn.textContent;
@@ -138,6 +141,9 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         btn.textContent = 'Publication...';
+        const pm = document.getElementById('adminPriceMonth');
+        const pd = document.getElementById('adminPriceDay');
+        const pn = document.getElementById('adminPriceNight');
         await AdminAPI.publish({
           type: type,
           bedrooms: bed ? Number(bed) : null,
@@ -148,6 +154,10 @@ document.addEventListener('DOMContentLoaded', () => {
           neighborhood: neighborhood,
           description: description,
           visitPrice: visitPrice,
+          city: (document.getElementById('adminCity') || {}).value || 'SANGMELIMA',
+          priceMonth: pm && pm.value !== '' ? Number(pm.value) : null,
+          priceDay: pd && pd.value !== '' ? Number(pd.value) : null,
+          priceNight: pn && pn.value !== '' ? Number(pn.value) : null,
           images: imageUrls,
         });
 
@@ -193,7 +203,7 @@ async function loadSubmissions() {
 
   tab.innerHTML = `
     <h2 class="text-lg font-bold text-primary mb-4">Soumissions des bailleurs en attente</h2>
-    <div id="subsContainer" class="space-y-3"><p class="text-sm text-secondary">Chargement...</p></div>
+    <div id="subsContainer" class="space-y-4"><p class="text-sm text-secondary">Chargement...</p></div>
   `;
 
   try {
@@ -206,20 +216,70 @@ async function loadSubmissions() {
       return;
     }
 
-    container.innerHTML = list.map(s => `
-      <div class="bg-white rounded-xl border border-light/50 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <p class="font-medium text-primary">${TYPE_LABELS[s.type] || s.type} – ${s.neighborhood}</p>
-          <p class="text-sm text-secondary">Par ${s.submittedBy?.name || '—'} · WhatsApp ${s.submittedBy?.whatsapp || '—'} · ${new Date(s.createdAt).toLocaleDateString('fr-FR')}</p>
-        </div>
-        <div class="flex gap-2">
-          <button onclick="approveSub('${s.id}')" class="px-3 py-1.5 text-sm rounded-lg bg-green-100 text-green-700 hover:bg-green-200">Approuver & Publier</button>
-          <button onclick="rejectSub('${s.id}')" class="px-3 py-1.5 text-sm rounded-lg bg-red-100 text-red-700 hover:bg-red-200">Rejeter</button>
-        </div>
-      </div>
-    `).join('');
+    container.innerHTML = list.map(s => {
+      const imgs = Array.isArray(s.images) ? s.images : [];
+      const thumbs = imgs.length
+        ? '<div class="flex gap-2 flex-wrap mt-3">' + imgs.map((src, i) =>
+            '<label class="relative cursor-pointer">' +
+            '<input type="radio" name="cover-' + s.id + '" value="' + i + '" ' + (i===0?'checked':'') + ' class="sr-only peer">' +
+            '<img src="' + src + '" class="w-20 h-20 object-cover rounded-lg border-2 border-transparent peer-checked:border-accent" alt="">' +
+            '<span class="absolute bottom-0 left-0 right-0 text-[10px] text-center bg-black/50 text-white peer-checked:bg-accent">Couverture</span>' +
+            '</label>'
+          ).join('') + '</div><p class="text-xs text-secondary mt-1">Cliquez une image pour la définir comme couverture</p>'
+        : '<p class="text-xs text-secondary mt-2">Aucune photo</p>';
+      return '<div class="bg-white rounded-xl border border-light/50 p-4" data-sub-id="' + s.id + '">' +
+        '<p class="font-medium text-primary">' + (TYPE_LABELS[s.type] || s.type) + ' – ' + s.neighborhood + '</p>' +
+        '<p class="text-sm text-secondary">Par ' + (s.submittedBy?.name || '—') + ' · ' + (s.submittedBy?.whatsapp || '—') + '</p>' +
+        '<p class="text-xs text-secondary mt-1 line-clamp-2">' + (s.description || '') + '</p>' +
+        thumbs +
+        '<div class="flex flex-wrap gap-2 mt-3 items-center">' +
+        '<div class="flex flex-wrap items-center gap-3 text-sm">' +
+        '<label class="inline-flex items-center gap-1"><input type="radio" name="paymode-' + s.id + '" value="paid" class="sub-paymode" checked> Payant</label>' +
+        '<label class="inline-flex items-center gap-1"><input type="radio" name="paymode-' + s.id + '" value="free" class="sub-paymode"> Gratuit</label>' +
+        '<input type="number" class="sub-price w-28 px-2 py-1.5 border rounded-lg text-sm" placeholder="Prix FCFA" value="' + (s.visitPrice||2000) + '">' +
+        '<label class="text-xs text-secondary">Ville</label>' +
+        '<select class="sub-city border rounded-lg px-2 py-1.5 text-sm">' +
+        '<option value="SANGMELIMA">Sangmélima</option>' +
+        '<option value="EBOLOWA">Ebolowa</option>' +
+        '<option value="KRIBI">Kribi</option>' +
+        '</select>' +
+        '</div>' +
+        '<button type="button" class="approve-sub px-3 py-1.5 text-sm rounded-lg bg-green-100 text-green-700" data-id="' + s.id + '">Approuver & Publier</button>' +
+        '<button type="button" class="reject-sub px-3 py-1.5 text-sm rounded-lg bg-red-100 text-red-700" data-id="' + s.id + '">Rejeter</button>' +
+        '</div></div>';
+    }).join('');
+
+    container.querySelectorAll('.approve-sub').forEach(btn => {
+      btn.onclick = async () => {
+        const card = btn.closest('[data-sub-id]');
+        const payFree = card.querySelector('input.sub-paymode[value=free]:checked');
+        const price = payFree ? 0 : Number(card.querySelector('.sub-price')?.value || 0);
+        const cover = card.querySelector('input[name^=cover-]:checked');
+        const coverIndex = cover ? Number(cover.value) : 0;
+        try {
+          const city = (card.querySelector('.sub-city') || {}).value || 'SANGMELIMA';
+          await AdminAPI.approve(btn.dataset.id, {
+            visitPrice: payFree ? 0 : price,
+            coverIndex,
+            city: city
+          });
+          alert('Logement publié !');
+          loadSubmissions();
+          if (typeof loadStats === 'function') loadStats();
+        } catch (err) { alert('Erreur : ' + err.message); }
+      };
+    });
+    container.querySelectorAll('.reject-sub').forEach(btn => {
+      btn.onclick = async () => {
+        if (!confirm('Rejeter ?')) return;
+        try {
+          await AdminAPI.reject(btn.dataset.id);
+          loadSubmissions();
+        } catch (err) { alert(err.message); }
+      };
+    });
   } catch (err) {
-    document.getElementById('subsContainer').innerHTML = `<p class="text-red-600 text-sm">${err.message}</p>`;
+    document.getElementById('subsContainer').innerHTML = '<p class="text-red-600 text-sm">' + err.message + '</p>';
   }
 }
 
@@ -323,6 +383,7 @@ async function loadLandlords() {
             <th class="text-left px-4 py-3 font-medium">Email</th>
             <th class="text-left px-4 py-3 font-medium">Sexe</th>
             <th class="text-left px-4 py-3 font-medium">WhatsApp</th>
+            <th class="text-left px-4 py-3 font-medium">Action</th>
           </tr>
         </thead>
         <tbody id="landlordsBody" class="divide-y divide-light">
@@ -346,11 +407,28 @@ async function loadLandlords() {
         <td class="px-4 py-3">${u.email}</td>
         <td class="px-4 py-3">${u.gender || '—'}</td>
         <td class="px-4 py-3">${u.whatsapp}</td>
+        <td class="px-4 py-3"><button type="button" class="text-red-600 text-xs hover:underline" onclick="deleteLandlord('${u.id}')">Supprimer</button></td>
       </tr>
     `).join('');
   } catch (err) {
     document.getElementById('landlordsBody').innerHTML = `<tr><td colspan="4" class="px-4 py-3 text-red-600">${err.message}</td></tr>`;
   }
+}
+
+async function deleteTenant(id) {
+  if (!confirm('Supprimer ce locataire ?')) return;
+  try {
+    await api('DELETE', '/admin/tenants/' + id);
+    loadTenants();
+  } catch (e) { alert(e.message || 'Erreur'); }
+}
+
+async function deleteLandlord(id) {
+  if (!confirm('Supprimer ce bailleur et ses donnees associees ?')) return;
+  try {
+    await api('DELETE', '/admin/landlords/' + id);
+    loadLandlords();
+  } catch (e) { alert(e.message || 'Erreur'); }
 }
 
 async function loadTenants() {
@@ -367,10 +445,11 @@ async function loadTenants() {
             <th class="text-left px-4 py-3 font-medium">Email</th>
             <th class="text-left px-4 py-3 font-medium">Sexe</th>
             <th class="text-left px-4 py-3 font-medium">WhatsApp</th>
+            <th class="text-left px-4 py-3 font-medium">Action</th>
           </tr>
         </thead>
         <tbody id="tenantsBody" class="divide-y divide-light">
-          <tr><td colspan="4" class="px-4 py-3 text-secondary">Chargement...</td></tr>
+          <tr><td colspan="5" class="px-4 py-3 text-secondary">Chargement...</td></tr>
         </tbody>
       </table>
     </div>
@@ -381,7 +460,7 @@ async function loadTenants() {
     const list = data.tenants || [];
     const body = document.getElementById('tenantsBody');
     if (list.length === 0) {
-      body.innerHTML = '<tr><td colspan="4" class="px-4 py-3 text-secondary">Aucun locataire.</td></tr>';
+      body.innerHTML = '<tr><td colspan="5" class="px-4 py-3 text-secondary">Aucun locataire.</td></tr>';
       return;
     }
     body.innerHTML = list.map(u => `
@@ -390,10 +469,11 @@ async function loadTenants() {
         <td class="px-4 py-3">${u.email}</td>
         <td class="px-4 py-3">${u.gender || '—'}</td>
         <td class="px-4 py-3">${u.whatsapp}</td>
+        <td class="px-4 py-3"><button type="button" class="text-red-600 text-xs hover:underline" onclick="deleteTenant('${u.id}')">Supprimer</button></td>
       </tr>
     `).join('');
   } catch (err) {
-    document.getElementById('tenantsBody').innerHTML = `<tr><td colspan="4" class="px-4 py-3 text-red-600">${err.message}</td></tr>`;
+    document.getElementById('tenantsBody').innerHTML = `<tr><td colspan="5" class="px-4 py-3 text-red-600">${err.message}</td></tr>`;
   }
 }
 
@@ -555,3 +635,103 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 });
+
+
+
+async function loadVehiclesAdmin() {
+  const tab = document.getElementById('tab-vehicles');
+  if (!tab) return;
+  tab.innerHTML = `
+    <h2 class="text-lg font-bold text-primary mb-4">Publier un véhicule (admin)</h2>
+    <form id="adminVehicleForm" class="bg-white border rounded-xl p-4 mb-8 grid sm:grid-cols-2 gap-3 text-sm">
+      <select name="type" class="border rounded-lg px-3 py-2">
+        <option value="VOITURE_SIMPLE">Voiture simple</option>
+        <option value="TAXI">Taxi</option>
+        <option value="VTC">VTC</option>
+        <option value="PICKUP">Pickup</option>
+        <option value="MOTO">Moto</option>
+        <option value="BUS">Bus</option>
+        <option value="CAMION">Camion</option>
+        <option value="AUTRE">Autre</option>
+      </select>
+      <input name="city" required placeholder="Quartier" class="border rounded-lg px-3 py-2">
+      <input name="brand" placeholder="Marque" class="border rounded-lg px-3 py-2">
+      <input name="model" placeholder="Modèle" class="border rounded-lg px-3 py-2">
+      <input name="contactPrice" type="number" value="1000" placeholder="Prix contact" class="border rounded-lg px-3 py-2">
+      <input type="file" id="adminVehPhotos" accept="image/*" multiple class="text-xs">
+      <textarea name="description" required placeholder="Description" class="border rounded-lg px-3 py-2 sm:col-span-2" rows="2"></textarea>
+      <button type="submit" class="sm:col-span-2 py-2.5 rounded-lg bg-accent text-white font-medium">Publier le véhicule</button>
+    </form>
+    <h2 class="text-lg font-bold text-primary mb-4">Soumissions chauffeurs</h2>
+    <div id="vehAdminBox" class="space-y-4">Chargement…</div>`;
+    const avf = document.getElementById('adminVehicleForm');
+    if (avf && !avf.dataset.bound) {
+      avf.dataset.bound = '1';
+      avf.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fd = new FormData(avf);
+        let images = [];
+        const files = document.getElementById('adminVehPhotos')?.files;
+        if (files && files.length) {
+          const up = await UploadAPI.images(files);
+          images = up.images || [];
+        }
+        try {
+          await api('POST', '/admin/vehicles', {
+            type: fd.get('type'), city: fd.get('city'), brand: fd.get('brand'), model: fd.get('model'),
+            description: fd.get('description'), contactPrice: Number(fd.get('contactPrice')||0), images,
+          });
+          alert('Véhicule publié');
+          loadVehiclesAdmin();
+        } catch (err) { alert(err.message || 'Erreur'); }
+      });
+    }
+
+  try {
+    const res = await api('GET', '/admin/vehicles');
+    const list = res.vehicles || [];
+    const box = document.getElementById('vehAdminBox');
+    if (!list.length) { box.innerHTML = '<p class="text-secondary">Aucune soumission.</p>'; return; }
+    box.innerHTML = list.map(v => {
+      const imgs = Array.isArray(v.images) ? v.images : [];
+      const thumbs = imgs.map((src,i) =>
+        '<label class="relative cursor-pointer inline-block">' +
+        '<input type="radio" name="vcover-' + v.id + '" value="' + i + '" ' + (i===0?'checked':'') + ' class="sr-only peer">' +
+        '<img src="' + src + '" class="w-20 h-20 object-cover rounded-lg border-2 peer-checked:border-accent">' +
+        '</label>'
+      ).join('');
+      return '<div class="bg-white border rounded-xl p-4" data-vid="' + v.id + '">' +
+        '<p class="font-semibold">' + (v.type||'') + ' – ' + (v.city||'') + ' <span class="text-xs text-secondary">(' + v.status + ')</span></p>' +
+        '<p class="text-xs text-secondary">' + (v.brand||'') + ' ' + (v.model||'') + ' · ' + (v.submittedBy?.name||'') + '</p>' +
+        '<div class="flex flex-wrap gap-2 mt-2">' + thumbs + '</div>' +
+        (v.status === 'PENDING' ?
+          '<div class="flex gap-2 mt-3 items-center">' +
+          '<label class="text-xs"><input type="radio" name="vpay-' + v.id + '" value="paid" checked> Payant</label> ' +'<label class="text-xs"><input type="radio" name="vpay-' + v.id + '" value="free"> Gratuit</label> ' +'<input type="number" class="v-price w-28 border rounded-lg px-2 py-1 text-sm" value="' + (v.contactPrice||1000) + '">' +
+          '<button type="button" class="veh-approve px-3 py-1.5 rounded-lg bg-green-600 text-white text-sm" data-id="' + v.id + '">Approuver</button>' +
+          '<button type="button" class="veh-reject px-3 py-1.5 rounded-lg bg-red-500 text-white text-sm" data-id="' + v.id + '">Refuser</button></div>' : '') +
+        '</div>';
+    }).join('');
+    box.querySelectorAll('.veh-approve').forEach(btn => {
+      btn.onclick = async () => {
+        const card = btn.closest('[data-vid]');
+        const free = card.querySelector('input[name^=vpay-][value=free]:checked');
+        const price = free ? 0 : Number(card.querySelector('.v-price')?.value || 0);
+        const cover = card.querySelector('input[name^=vcover-]:checked');
+        await api('PATCH', '/admin/vehicles/' + btn.dataset.id + '/approve', {
+          contactPrice: price,
+          coverIndex: cover ? Number(cover.value) : 0,
+        });
+        loadVehiclesAdmin();
+      };
+    });
+    box.querySelectorAll('.veh-reject').forEach(btn => {
+      btn.onclick = async () => {
+        const reason = prompt('Motif', 'Non conforme') || 'Non conforme';
+        await api('PATCH', '/admin/vehicles/' + btn.dataset.id + '/reject', { reason });
+        loadVehiclesAdmin();
+      };
+    });
+  } catch (e) {
+    document.getElementById('vehAdminBox').innerHTML = '<p class="text-red-600">' + (e.message||'') + '</p>';
+  }
+}

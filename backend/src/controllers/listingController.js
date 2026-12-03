@@ -1,7 +1,5 @@
 const prisma = require('../utils/prisma');
-const notifications = require('../services/notifications');
 
-// Mapping des types pour l'API
 const TYPE_LABELS = {
   CHAMBRE_MODERNE: 'Chambre moderne',
   CHAMBRE_SIMPLE: 'Chambre simple',
@@ -9,26 +7,35 @@ const TYPE_LABELS = {
   STUDIO_SIMPLE: 'Studio simple',
   APPARTEMENT_MODERNE: 'Appartement moderne',
   APPARTEMENT_SIMPLE: 'Appartement simple',
-  LOCAL_COMMERCE: 'Local pour commerce',
-  LOCAL_AUTRE: 'Local pour autre activité',
+  LOCAL_COMMERCE: 'Local commerce',
+  LOCAL_AUTRE: 'Local autre',
 };
 
-/**
- * POST /api/listings/submit  (Bailleur)
- * Soumet un logement → status PENDING
- */
+function parseImages(images) {
+  if (Array.isArray(images)) return images;
+  if (typeof images === 'string') {
+    try {
+      const p = JSON.parse(images);
+      return Array.isArray(p) ? p : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 async function submitListing(req, res) {
   try {
     const {
       type, bedrooms, bathrooms, livingRooms,
-      hasWater, hasElectricity, neighborhood, description, images
+      hasWater, hasElectricity, neighborhood, description, images,
+      visitPrice, priceMonth, priceNight, priceDay, city,
     } = req.body;
 
     if (!type || !neighborhood || !description) {
       return res.status(400).json({ error: 'Champs obligatoires manquants' });
     }
 
-    // Vérifier si le type nécessite chambres/douches/salons
     const needsRooms = ['STUDIO_MODERNE', 'STUDIO_SIMPLE', 'APPARTEMENT_MODERNE', 'APPARTEMENT_SIMPLE'].includes(type);
 
     const listing = await prisma.listing.create({
@@ -40,8 +47,13 @@ async function submitListing(req, res) {
         hasWater: hasWater !== false,
         hasElectricity: hasElectricity !== false,
         neighborhood,
-        description: description.slice(0, 1500), // ~250 mots max
-        images: images || [],
+        city: city ? String(city).toUpperCase() : 'SANGMELIMA',
+        description: String(description).slice(0, 1500),
+        images: JSON.stringify(images || []),
+        visitPrice: visitPrice !== undefined && visitPrice !== null && visitPrice !== '' ? Number(visitPrice) : 2000,
+        priceMonth: priceMonth != null && priceMonth !== '' ? Number(priceMonth) : null,
+        priceNight: priceNight != null && priceNight !== '' ? Number(priceNight) : null,
+        priceDay: priceDay != null && priceDay !== '' ? Number(priceDay) : null,
         status: 'PENDING',
         submittedById: req.user.id,
         landlordId: req.user.id,
@@ -54,63 +66,58 @@ async function submitListing(req, res) {
     });
   } catch (err) {
     console.error('Submit listing error:', err);
-    res.status(500).json({ error: 'Erreur serveur' });
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
   }
 }
 
-/**
- * GET /api/listings/my-submissions  (Bailleur)
- */
 async function mySubmissions(req, res) {
   try {
     const listings = await prisma.listing.findMany({
       where: { submittedById: req.user.id },
       orderBy: { createdAt: 'desc' },
     });
-    res.json({ listings });
+    res.json({
+      listings: listings.map((l) => ({ ...l, images: parseImages(l.images) })),
+    });
   } catch (err) {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 }
 
-/**
- * PUT /api/listings/:id  (Bailleur – modifier sa soumission)
- */
 async function updateMyListing(req, res) {
   try {
     const listing = await prisma.listing.findFirst({
       where: { id: req.params.id, submittedById: req.user.id },
     });
-    if (!listing) {
-      return res.status(404).json({ error: 'Soumission introuvable' });
+    if (!listing) return res.status(404).json({ error: 'Annonce introuvable' });
+    if (listing.status === 'PUBLISHED') {
+      return res.status(400).json({ error: 'Annonce déjà publiée, contactez l\'admin' });
     }
 
     const data = { ...req.body };
-    delete data.status; // le bailleur ne peut pas changer le statut
+    if (data.images) data.images = JSON.stringify(data.images);
+    if (data.city) data.city = String(data.city).toUpperCase();
     delete data.id;
+    delete data.status;
+    delete data.submittedById;
+    delete data.landlordId;
 
     const updated = await prisma.listing.update({
       where: { id: listing.id },
       data,
     });
-    res.json({ message: 'Soumission mise à jour', listing: updated });
+    res.json({ listing: { ...updated, images: parseImages(updated.images) } });
   } catch (err) {
-    res.status(500).json({ error: 'Erreur serveur' });
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
   }
 }
 
-/**
- * DELETE /api/listings/:id  (Bailleur – supprimer sa soumission)
- */
 async function deleteMyListing(req, res) {
   try {
     const listing = await prisma.listing.findFirst({
       where: { id: req.params.id, submittedById: req.user.id },
     });
-    if (!listing) {
-      return res.status(404).json({ error: 'Soumission introuvable' });
-    }
-
+    if (!listing) return res.status(404).json({ error: 'Annonce introuvable' });
     await prisma.listing.delete({ where: { id: listing.id } });
     res.json({ message: 'Soumission supprimée' });
   } catch (err) {
@@ -118,16 +125,13 @@ async function deleteMyListing(req, res) {
   }
 }
 
-/**
- * GET /api/listings  (Locataire – annonces publiées)
- * Query: type, neighborhood, page, limit
- */
 async function getPublishedListings(req, res) {
   try {
-    const { type, neighborhood, page = 1, limit = 20 } = req.query;
+    const { type, neighborhood, city, page = 1, limit = 20 } = req.query;
     const where = { status: 'PUBLISHED' };
     if (type) where.type = type;
-    if (neighborhood) where.neighborhood = { contains: neighborhood, mode: 'insensitive' };
+    if (neighborhood) where.neighborhood = { contains: neighborhood };
+    if (city) where.city = String(city).toUpperCase();
 
     const [listings, total] = await Promise.all([
       prisma.listing.findMany({
@@ -144,88 +148,134 @@ async function getPublishedListings(req, res) {
           hasWater: true,
           hasElectricity: true,
           neighborhood: true,
+          city: true,
           description: true,
           visitPrice: true,
+          priceMonth: true,
+          priceNight: true,
+          priceDay: true,
           images: true,
           publishedAt: true,
           landlord: { select: { id: true, name: true, whatsapp: true } },
+          submittedBy: { select: { id: true, name: true, whatsapp: true } },
         },
       }),
       prisma.listing.count({ where }),
     ]);
 
-    // Si utilisateur connecté, indiquer lesquels sont débloqués
     let unlockedIds = [];
+    let unlockedUntilMap = {};
     if (req.user) {
+      const threeDaysAgo = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
       const unlocked = await prisma.unlockedListing.findMany({
-        where: { userId: req.user.id },
-        select: { listingId: true },
+        where: {
+          userId: req.user.id,
+          unlockedAt: { gte: threeDaysAgo },
+        },
+        select: { listingId: true, unlockedAt: true },
       });
-      unlockedIds = unlocked.map(u => u.listingId);
+      unlockedIds = unlocked.map((u) => u.listingId);
+      unlocked.forEach((u) => {
+        unlockedUntilMap[u.listingId] = new Date(u.unlockedAt.getTime() + 3 * 24 * 60 * 60 * 1000).toISOString();
+      });
     }
 
-    const result = listings.map(l => {
-      const isUnlocked = unlockedIds.includes(l.id);
+    const settings = await prisma.setting.findFirst().catch(() => null);
+    const supportWa = settings?.supportWhatsapp || null;
+
+    const result = listings.map((l) => {
+      const allImgs = parseImages(l.images);
+      const coverImage = allImgs[0] || null;
+      const isFree = Number(l.visitPrice) <= 0;
+      const isUnlocked = unlockedIds.includes(l.id) || isFree;
+      const contact =
+        (l.landlord && l.landlord.whatsapp) ||
+        (l.submittedBy && l.submittedBy.whatsapp) ||
+        supportWa ||
+        null;
       return {
-        ...l,
+        id: l.id,
+        type: l.type,
         typeLabel: TYPE_LABELS[l.type] || l.type,
+        bedrooms: l.bedrooms,
+        bathrooms: l.bathrooms,
+        livingRooms: l.livingRooms,
+        hasWater: l.hasWater,
+        hasElectricity: l.hasElectricity,
+        neighborhood: l.neighborhood,
+        city: l.city,
+        description: l.description,
+        visitPrice: l.visitPrice,
+        priceMonth: l.priceMonth,
+        priceNight: l.priceNight,
+        priceDay: l.priceDay,
+        publishedAt: l.publishedAt,
+        isFree,
         isUnlocked,
-        // Images réelles uniquement si débloqué
-        images: isUnlocked ? (l.images || []) : [],
-        imagesCount: (l.images || []).length,
-        landlord: isUnlocked ? l.landlord : { id: l.landlord?.id },
+        unlockedUntil: !isFree && isUnlocked ? unlockedUntilMap[l.id] || null : null,
+        coverImage,
+        images: isUnlocked ? allImgs : coverImage ? [coverImage] : [],
+        imagesCount: allImgs.length,
+        landlord: isUnlocked ? l.landlord || l.submittedBy || null : { id: (l.landlord || l.submittedBy)?.id },
+        contactWhatsapp: isUnlocked ? contact : null,
       };
     });
 
     res.json({ listings: result, total, page: Number(page), limit: Number(limit) });
   } catch (err) {
     console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
   }
 }
 
-/**
- * GET /api/listings/:id  (détail – images selon déblocage)
- */
 async function getListingById(req, res) {
   try {
     const listing = await prisma.listing.findFirst({
       where: { id: req.params.id, status: 'PUBLISHED' },
       include: {
         landlord: { select: { id: true, name: true, whatsapp: true } },
+        submittedBy: { select: { id: true, name: true, whatsapp: true } },
       },
     });
-    if (!listing) {
-      return res.status(404).json({ error: 'Annonce introuvable' });
+    if (!listing) return res.status(404).json({ error: 'Annonce introuvable' });
+
+    let isUnlocked = Number(listing.visitPrice) <= 0;
+    let unlockedUntil = null;
+    if (req.user && !isUnlocked) {
+      const unlock = await prisma.unlockedListing.findUnique({
+        where: { userId_listingId: { userId: req.user.id, listingId: listing.id } },
+      });
+      if (unlock) {
+        const until = new Date(unlock.unlockedAt.getTime() + 3 * 24 * 60 * 60 * 1000);
+        if (until > new Date()) {
+          isUnlocked = true;
+          unlockedUntil = until.toISOString();
+        }
+      }
     }
 
-    let isUnlocked = false;
-    if (req.user) {
-      const unlock = await prisma.unlockedListing.findUnique({
-        where: {
-          userId_listingId: { userId: req.user.id, listingId: listing.id },
-        },
-      });
-      isUnlocked = !!unlock;
-    }
+    const imgs = parseImages(listing.images);
+    const contact =
+      listing.landlord?.whatsapp || listing.submittedBy?.whatsapp || null;
 
     res.json({
       listing: {
         ...listing,
         typeLabel: TYPE_LABELS[listing.type] || listing.type,
+        isFree: Number(listing.visitPrice) <= 0,
         isUnlocked,
-        images: isUnlocked ? listing.images : [],
-        imagesCount: listing.images.length,
+        unlockedUntil,
+        images: isUnlocked ? imgs : imgs[0] ? [imgs[0]] : [],
+        imagesCount: imgs.length,
+        coverImage: imgs[0] || null,
+        contactWhatsapp: isUnlocked ? contact : null,
       },
     });
   } catch (err) {
-    res.status(500).json({ error: 'Erreur serveur' });
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
   }
 }
 
-/**
- * POST /api/listings  (Admin – publier directement)
- */
 async function createPublishedListing(req, res) {
   try {
     const data = req.body;
@@ -236,37 +286,47 @@ async function createPublishedListing(req, res) {
     if (!data.neighborhood || !data.description) {
       return res.status(400).json({ error: 'Quartier et description obligatoires' });
     }
+
     const settings = await prisma.setting.findFirst();
-    const visitPrice = data.visitPrice || settings?.defaultVisitPrice || 2000;
+    const visitPrice =
+      data.visitPrice !== undefined && data.visitPrice !== null && data.visitPrice !== ''
+        ? Number(data.visitPrice)
+        : settings?.defaultVisitPrice ?? 2000;
+
+    const imagesArr = Array.isArray(data.images) ? data.images : parseImages(data.images);
 
     const listing = await prisma.listing.create({
       data: {
         type: data.type,
-        bedrooms: data.bedrooms || null,
-        bathrooms: data.bathrooms || null,
-        livingRooms: data.livingRooms || null,
+        bedrooms: data.bedrooms != null ? Number(data.bedrooms) : null,
+        bathrooms: data.bathrooms != null ? Number(data.bathrooms) : null,
+        livingRooms: data.livingRooms != null ? Number(data.livingRooms) : null,
         hasWater: data.hasWater !== false,
         hasElectricity: data.hasElectricity !== false,
-        neighborhood: data.neighborhood,
-        description: data.description,
-        images: data.images || [],
-        visitPrice,
+        neighborhood: String(data.neighborhood),
+        city: String(data.city || 'SANGMELIMA').toUpperCase(),
+        description: String(data.description),
+        priceMonth: data.priceMonth != null && data.priceMonth !== '' ? Number(data.priceMonth) : null,
+        priceNight: data.priceNight != null && data.priceNight !== '' ? Number(data.priceNight) : null,
+        priceDay: data.priceDay != null && data.priceDay !== '' ? Number(data.priceDay) : null,
+        images: JSON.stringify(imagesArr),
+        visitPrice: Number.isFinite(visitPrice) ? visitPrice : 2000,
         status: 'PUBLISHED',
         publishedAt: new Date(),
         landlordId: data.landlordId || null,
       },
     });
 
-    res.status(201).json({ message: 'Logement publié', listing });
+    res.status(201).json({
+      message: 'Annonce publiée',
+      listing: { ...listing, images: imagesArr },
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
+    console.error('createPublishedListing:', err);
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
   }
 }
 
-/**
- * GET /api/admin/submissions  (Admin – soumissions en attente)
- */
 async function getPendingSubmissions(req, res) {
   try {
     const listings = await prisma.listing.findMany({
@@ -276,81 +336,68 @@ async function getPendingSubmissions(req, res) {
         submittedBy: { select: { id: true, name: true, email: true, whatsapp: true } },
       },
     });
-    res.json({ submissions: listings });
+    res.json({
+      submissions: listings.map((l) => ({ ...l, images: parseImages(l.images) })),
+    });
   } catch (err) {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 }
 
-/**
- * PATCH /api/admin/listings/:id/approve  (Admin)
- */
 async function approveListing(req, res) {
   try {
+    const dataUpdate = {
+      status: 'PUBLISHED',
+      publishedAt: new Date(),
+    };
+    if (req.body.city) dataUpdate.city = String(req.body.city).toUpperCase();
+    if (req.body.visitPrice !== undefined && req.body.visitPrice !== null && req.body.visitPrice !== '') {
+      dataUpdate.visitPrice = Number(req.body.visitPrice);
+    }
+    if (req.body.coverIndex != null || req.body.images) {
+      const existing = await prisma.listing.findUnique({ where: { id: req.params.id } });
+      let imgs = parseImages(existing?.images);
+      if (Array.isArray(req.body.images) && req.body.images.length) imgs = req.body.images;
+      const ci = Number(req.body.coverIndex) || 0;
+      if (imgs.length && ci >= 0 && ci < imgs.length) {
+        const [picked] = imgs.splice(ci, 1);
+        imgs.unshift(picked);
+      }
+      dataUpdate.images = JSON.stringify(imgs);
+    }
+
     const listing = await prisma.listing.update({
       where: { id: req.params.id },
-      data: {
-        status: 'PUBLISHED',
-        publishedAt: new Date(),
-        visitPrice: req.body.visitPrice || undefined,
-      },
+      data: dataUpdate,
       include: {
         submittedBy: { select: { id: true, name: true, whatsapp: true } },
       },
     });
 
-    // Notifier le bailleur
-    try {
-      const phone = listing.submittedBy?.whatsapp;
-      if (phone) {
-        const msg = `LookForHome: votre logement à ${listing.neighborhood} a été approuvé et publié. Merci !`;
-        if (notifications.isConfigured()) {
-          await notifications.send(phone, msg, 'WHATSAPP').catch(() =>
-            notifications.send(phone, msg, 'SMS')
-          );
-        } else {
-          console.log('[Simul notif] Approbation →', phone);
-        }
-      }
-    } catch (e) {
-      console.error('Notif approbation:', e.message);
-    }
-
-    res.json({ message: 'Logement approuvé et publié', listing });
+    res.json({
+      message: 'Annonce publiée',
+      listing: { ...listing, images: parseImages(listing.images) },
+    });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: 'Erreur serveur' });
+    console.error('approveListing:', err);
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
   }
 }
 
-/**
- * PATCH /api/admin/listings/:id/reject  (Admin)
- */
 async function rejectListing(req, res) {
   try {
     const reason = req.body.reason || 'Non conforme';
     const listing = await prisma.listing.update({
       where: { id: req.params.id },
-      data: { status: 'REJECTED', rejectReason: reason },
+      data: { status: 'REJECTED' },
       include: { submittedBy: { select: { whatsapp: true, name: true } } },
     });
-    try {
-      const phone = listing.submittedBy?.whatsapp;
-      if (phone) {
-        const msg = `LookForHome: votre logement à ${listing.neighborhood} a été refusé. Motif: ${reason}`;
-        if (notifications.isConfigured()) await notifications.send(phone, msg, 'WHATSAPP');
-        else console.log('[Notif refus]', phone, msg);
-      }
-    } catch (e) { console.error(e.message); }
     res.json({ message: 'Logement refusé', listing });
   } catch (err) {
     res.status(500).json({ error: 'Erreur serveur' });
   }
 }
 
-/**
- * DELETE /api/admin/listings/:id  (Admin – supprimer une publication)
- */
 async function adminDeleteListing(req, res) {
   try {
     await prisma.listing.delete({ where: { id: req.params.id } });
@@ -360,16 +407,17 @@ async function adminDeleteListing(req, res) {
   }
 }
 
-/**
- * GET /api/admin/listings  (Admin – toutes les annonces publiées)
- */
 async function adminGetListings(req, res) {
   try {
+    const where = { status: 'PUBLISHED' };
+    if (req.query.city) where.city = String(req.query.city).toUpperCase();
     const listings = await prisma.listing.findMany({
-      where: { status: 'PUBLISHED' },
+      where,
       orderBy: { publishedAt: 'desc' },
     });
-    res.json({ listings });
+    res.json({
+      listings: listings.map((l) => ({ ...l, images: parseImages(l.images) })),
+    });
   } catch (err) {
     res.status(500).json({ error: 'Erreur serveur' });
   }

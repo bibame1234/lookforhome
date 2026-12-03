@@ -10,11 +10,11 @@
       theme: {
         extend: {
           colors: {
-            primary: '#0B3D6E',
-            secondary: '#1565C0',
-            accent: '#1E90FF',
-            light: '#B3E0FF',
-            bg: '#F0F7FF',
+            primary: '#0A1931',
+            secondary: '#1A3D63',
+            accent: '#4A7FA7',
+            light: '#B3CFE5',
+            bg: '#F6FAFD',
             xmas: '#C41E3A',
             gold: '#FFD54F',
           },
@@ -29,7 +29,7 @@
 <body class="bg-bg text-primary min-h-screen">
 
   <!-- ========== POLITIQUE DE CONFIDENTIALITÉ (obligatoire) ========== -->
-  <div id="privacyModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-primary/80 backdrop-blur-sm p-4">
+  <div id="privacyModal" class="fixed inset-0 z-[100] flex items-center justify-center bg-primary/80 backdrop-blur-sm p-4" style="display:flex">
     <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
       <div class="p-6 md:p-8">
         <div class="flex justify-center mb-6">
@@ -52,7 +52,7 @@
           <input type="checkbox" id="acceptPrivacy" class="mt-1 w-5 h-5 rounded border-accent text-accent focus:ring-accent">
           <span class="text-sm text-primary">J’ai lu et j’accepte la politique de confidentialité et les conditions d’utilisation de LookForHome.</span>
         </label>
-        <button id="acceptBtn" disabled
+        <button type="button" id="acceptBtn" disabled
           class="w-full py-3.5 rounded-xl font-semibold text-white bg-accent hover:bg-secondary transition disabled:opacity-40 disabled:cursor-not-allowed">
           Accéder au site
         </button>
@@ -86,35 +86,62 @@
     </div>
   </header>
 
-  <!-- ========== HERO (photo floutée en fond, sans grand LOOKFORHOME) ========== -->
-  <section class="relative overflow-hidden text-white min-h-[70vh] flex items-center">
-    <img
-      src="assets/hero-bg.jpg"
-      alt=""
-      class="absolute inset-0 w-full h-full object-cover scale-105"
-      style="filter: blur(1.5px) brightness(0.72);"
-      onerror="this.style.display='none'; this.parentElement.style.background='linear-gradient(135deg,#0B3D6E,#1565C0,#C41E3A)';"
-    >
-    <div class="absolute inset-0 bg-gradient-to-br from-primary/45 via-secondary/30 to-xmas/25"></div>
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 md:py-28 w-full">
-      <div class="max-w-2xl">
-        <h1 class="text-3xl md:text-4xl lg:text-5xl font-extrabold leading-tight mb-5">
-          <span class="hero-title-line block">Trouvez votre logement idéal</span>
-          <span class="hero-title-line block"><span class="hero-highlight">dans la ville de Sangmélima</span></span>
-        </h1>
-        <p class="hero-subtitle text-sm md:text-base text-white/85 mb-8 leading-relaxed max-w-lg">
-          LookForHome connecte bailleurs, locataires et chauffeurs en toute simplicité. Annonces vérifiées, contact WhatsApp sécurisé.
-        </p>
-        <div class="hero-cta flex flex-col sm:flex-row gap-4">
-          <a href="register.html?role=tenant" class="inline-flex items-center justify-center gap-2 bg-white text-primary font-semibold px-8 py-4 rounded-xl hover:bg-light transition shadow-lg">
-            Je cherche un logement
-          </a>
-          <a href="register.html?role=landlord" class="inline-flex items-center justify-center gap-2 bg-white/15 backdrop-blur border border-white/40 text-white font-semibold px-8 py-4 rounded-xl hover:bg-white/25 transition">
-            Je suis bailleur
-          </a>
-          <a href="register.html?role=driver" class="inline-flex items-center justify-center gap-2 bg-xmas/90 text-white font-semibold px-8 py-4 rounded-xl hover:bg-xmas transition">
-            Je suis chauffeur
-          </a>
+  <!-- ========== HERO split : texte gauche + 3 villes droite ========== -->
+  <section class="hero-split">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
+      <div class="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
+        <!-- Gauche : titre & CTA -->
+        <div class="hero-left order-2 lg:order-1">
+          <span class="hero-eyebrow fade-up">Sangmélima · Ebolowa · Kribi</span>
+          <h1 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight text-primary">
+            <span class="hero-title-line block">Trouvez votre</span>
+            <span class="hero-title-line block"><span class="hero-highlight-dark">logement idéal</span></span>
+            <span class="hero-title-line block text-secondary text-2xl sm:text-3xl lg:text-4xl font-bold mt-2">dans le Sud Cameroun</span>
+          </h1>
+          <p class="hero-subtitle mt-5 text-secondary text-sm md:text-base leading-relaxed max-w-md">
+            LookForHome connecte bailleurs et locataires. Annonces vérifiées, photos sécurisées, contact WhatsApp.
+          </p>
+          <div class="hero-cta mt-8 flex flex-col sm:flex-row gap-3">
+            <a href="register.html?role=tenant" class="btn-hero-primary inline-flex items-center justify-center gap-2 font-semibold px-7 py-3.5 rounded-xl">
+              Je cherche un logement
+            </a>
+            <a href="register.html?role=landlord" class="btn-hero-secondary inline-flex items-center justify-center gap-2 font-semibold px-7 py-3.5 rounded-xl">
+              Je suis bailleur
+            </a>
+          </div>
+          <div class="hero-stats-light mt-10 flex flex-wrap gap-6">
+            <div class="fade-up delay-3">
+              <div class="text-2xl font-extrabold text-primary">3</div>
+              <div class="text-xs text-secondary">Villes</div>
+            </div>
+            <div class="fade-up delay-4">
+              <div class="text-2xl font-extrabold text-primary">24/7</div>
+              <div class="text-xs text-secondary">Annonces</div>
+            </div>
+            <div class="fade-up delay-5">
+              <div class="text-2xl font-extrabold text-primary">WhatsApp</div>
+              <div class="text-xs text-secondary">Contact direct</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Droite : mosaïque 3 villes -->
+        <div class="hero-cities order-1 lg:order-2">
+          <div class="city-mosaic">
+            <figure class="city-card city-card-1">
+              <img src="assets/city-sangmelima.jpg" alt="Sangmélima" loading="eager">
+              <figcaption>Sangmélima</figcaption>
+            </figure>
+            <figure class="city-card city-card-2">
+              <img src="assets/city-ebolowa.jpg" alt="Ebolowa" loading="eager">
+              <figcaption>Ebolowa</figcaption>
+            </figure>
+            <figure class="city-card city-card-3">
+              <img src="assets/city-kribi.jpg" alt="Kribi" loading="eager">
+              <figcaption>Kribi</figcaption>
+            </figure>
+            <div class="city-float-badge">LookForHome</div>
+          </div>
         </div>
       </div>
     </div>
@@ -123,25 +150,25 @@
   <!-- ========== COMMENT ÇA MARCHE ========== -->
   <section id="comment-ca-marche" class="py-16 md:py-24 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-12">
-        <p class="text-accent text-sm font-semibold tracking-wide uppercase mb-2">Simple & rapide</p>
+      <div class="text-center mb-12 reveal">
+        <p class="text-accent text-sm font-semibold tracking-wide uppercase mb-2">Simple &amp; rapide</p>
         <h2 class="text-2xl md:text-3xl font-bold text-primary mb-3">Comment ça marche ?</h2>
         <p class="text-secondary max-w-2xl mx-auto">Trois étapes simples pour trouver ou publier</p>
       </div>
       <div class="grid md:grid-cols-3 gap-6 md:gap-8">
-        <div class="step-card">
+        <div class="step-card reveal reveal-delay-1">
           <div class="step-num">1</div>
           <h3 class="text-xl font-semibold text-primary mb-3">Créez votre compte</h3>
-          <p class="text-secondary text-sm leading-relaxed">Inscription rapide en tant que locataire, bailleur ou chauffeur. Renseignez votre WhatsApp.</p>
+          <p class="text-secondary text-sm leading-relaxed">Inscription rapide en tant que locataire ou bailleur. Renseignez votre WhatsApp.</p>
         </div>
-        <div class="step-card">
+        <div class="step-card reveal reveal-delay-2">
           <div class="step-num">2</div>
           <h3 class="text-xl font-semibold text-primary mb-3">Parcourez ou publiez</h3>
           <p class="text-secondary text-sm leading-relaxed">Les annonces sont vérifiées par l’admin avant d’apparaître pour les locataires.</p>
         </div>
-        <div class="step-card">
+        <div class="step-card reveal reveal-delay-3">
           <div class="step-num">3</div>
-          <h3 class="text-xl font-semibold text-primary mb-3">Débloquez & contactez</h3>
+          <h3 class="text-xl font-semibold text-primary mb-3">Débloquez &amp; contactez</h3>
           <p class="text-secondary text-sm leading-relaxed">Payez la visite ou la mise en contact pour voir les photos et contacter via WhatsApp.</p>
         </div>
       </div>
@@ -151,7 +178,7 @@
   <!-- ========== ANNONCES ========== -->
   <section id="annonces" class="py-16 md:py-24 bg-bg overflow-hidden">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+      <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 reveal">
         <div>
           <p class="text-accent text-sm font-semibold tracking-wide uppercase mb-2">En direct</p>
           <h2 class="text-2xl md:text-3xl font-bold text-primary">Annonces publiées</h2>
@@ -161,10 +188,10 @@
       </div>
     </div>
     <div class="relative max-w-7xl mx-auto px-2 sm:px-6 lg:px-8">
-      <button type="button" class="carousel-btn prev" id="carouselPrev" aria-label="Précédent">‹</button>
-      <button type="button" class="carousel-btn next" id="carouselNext" aria-label="Suivant">›</button>
-      <div class="listings-carousel">
-        <div class="listings-track" id="homeListings">
+      <button type="button" class="carousel-btn prev" id="carouselPrev" style="display:none" aria-label="Précédent">‹</button>
+      <button type="button" class="carousel-btn next" id="carouselNext" style="display:none" aria-label="Suivant">›</button>
+      <div class="listings-grid-wrap">
+        <div class="listings-track" id="homeListings" class="space-y-4">
           <p class="text-secondary px-8 py-12">Chargement des annonces…</p>
         </div>
       </div>
@@ -172,7 +199,7 @@
   </section>
 
   <!-- ========== CTA ========== -->
-  <section class="py-16 bg-gradient-to-r from-primary via-secondary to-accent text-white">
+  <section class="cta-section py-16 bg-gradient-to-r from-primary via-secondary to-accent text-white">
     <div class="max-w-3xl mx-auto px-4 text-center">
       <h2 class="text-2xl md:text-3xl font-bold mb-4">Prêt à trouver ou publier ?</h2>
       <p class="text-white/90 mb-8 text-lg">Rejoignez LookForHome — simple et sécurisé.</p>
@@ -188,7 +215,7 @@
       <div class="grid md:grid-cols-4 gap-8 mb-8">
         <div class="md:col-span-2">
           <span class="brand-text-footer block mb-4">LOOKFORHOME</span>
-          <p class="text-sm text-light/80 max-w-sm">La plateforme qui simplifie la recherche de logements et la mise en relation avec des chauffeurs.</p>
+          <p class="text-sm text-light/80 max-w-sm">La plateforme qui simplifie la recherche de logements et la mise en relation avec les bailleurs.</p>
         </div>
         <div>
           <h4 class="font-semibold text-white mb-4">Liens utiles</h4>
@@ -215,5 +242,41 @@
   <script src="js/api.js"></script>
   <script src="js/common.js"></script>
   <script src="js/index.js"></script>
+<script>
+(function () {
+  function ready(fn) {
+    if (document.readyState !== 'loading') fn();
+    else document.addEventListener('DOMContentLoaded', fn);
+  }
+  ready(function () {
+    var checkbox = document.getElementById('acceptPrivacy');
+    var btn = document.getElementById('acceptBtn');
+    var modal = document.getElementById('privacyModal');
+    if (!checkbox || !btn) return;
+    function sync() {
+      btn.disabled = !checkbox.checked;
+      if (checkbox.checked) btn.removeAttribute('disabled');
+      else btn.setAttribute('disabled', 'disabled');
+    }
+    checkbox.addEventListener('change', sync);
+    checkbox.addEventListener('click', sync);
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (!checkbox.checked) return;
+      try { localStorage.setItem('privacyAccepted_v2', 'true'); } catch (err) {}
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.style.display = 'none';
+      }
+    });
+    if (localStorage.getItem('privacyAccepted_v2') === 'true' && modal) {
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
+    }
+    sync();
+  });
+})();
+</script>
+  <button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="Haut de page">↑</button>
 </body>
 </html>

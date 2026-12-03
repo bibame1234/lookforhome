@@ -10,218 +10,914 @@
       theme: {
         extend: {
           colors: {
-            primary: '#0B3D6E',
-            secondary: '#1565C0',
-            accent: '#1E90FF',
-            light: '#B3E0FF',
-            bg: '#F0F7FF',
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
+            primary: '#0A1931', secondary: '#1A3D63', accent: '#4A7FA7',
+            light: '#B3CFE5', bg: '#F6FAFD'
           }
         }
       }
-    }
+    };
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    .tab-active { background: #4A7FA7; color: #fff; }
+    .tab-idle { background: #fff; color: #1A3D63; border: 1px solid #B3CFE5; }
+  </style>
+</head>
+<body class="bg-bg min-h-screen text-primary">
 
-  </head>
-<body class="bg-bg min-h-screen">
-
-  <header class="bg-white shadow-sm sticky top-0 z-40">
-    <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
-      <a href="index.html"><span class="brand-text">LOOKFORHOME</span></a>
-      <div class="flex items-center gap-3">
-        <button id="favBtn" class="p-2 text-secondary hover:text-accent" title="Favoris">
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-        </button>
-        <button onclick="openSupport()" class="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-accent hover:underline">
-          Écrire au service client
-        </button>
-        <button onclick="logout()" class="text-sm font-medium text-secondary hover:text-accent">Déconnexion</button>
-      </div>
+  <header class="bg-white border-b border-light/50 sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+      <a href="index.html" class="font-extrabold text-lg">LOOKFOR<span class="text-accent">HOME</span></a>
+      <button type="button" id="btnLogout" class="text-sm text-secondary hover:text-accent">Déconnexion</button>
     </div>
   </header>
 
-  <div class="max-w-7xl mx-auto px-4 py-8">
-    <!-- Filters -->
-    <div class="flex flex-col sm:flex-row gap-3 mb-8">
-      <select id="filterType" class="px-4 py-2.5 rounded-xl border border-light bg-white text-sm focus:border-accent outline-none">
-        <option value="">Tous les types</option>
-        <option value="CHAMBRE_MODERNE">Chambre moderne</option>
-        <option value="CHAMBRE_SIMPLE">Chambre simple</option>
-        <option value="STUDIO_MODERNE">Studio moderne</option>
-        <option value="STUDIO_SIMPLE">Studio simple</option>
-        <option value="APPARTEMENT_MODERNE">Appartement moderne</option>
-        <option value="APPARTEMENT_SIMPLE">Appartement simple</option>
-        <option value="LOCAL_COMMERCE">Local commerce</option>
-        <option value="LOCAL_AUTRE">Local autre</option>
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <!-- Onglets -->
+    <div class="flex flex-wrap gap-2 mb-6">
+      <button type="button" id="tabAll" class="tab-active px-4 py-2 rounded-xl text-sm font-semibold">Toutes les annonces</button>
+      <button type="button" id="tabUnlocked" class="tab-idle px-4 py-2 rounded-xl text-sm font-semibold">
+        Logements débloqués
+        <span id="unlockBadge" class="ml-1 inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1 rounded-full bg-white/25 text-xs">0</span>
+      </button>
+    </div>
+
+    <!-- ========== VUE : toutes les annonces ========== -->
+    <section id="viewAll">
+      <div class="flex flex-col sm:flex-row gap-3 mb-5">
+        <select id="filterCity" class="px-3 py-2.5 rounded-xl border border-light bg-white text-sm">
+        <option value="">Toutes les villes</option>
+        <option value="SANGMELIMA">SANGMELIMA</option>
+        <option value="EBOLOWA">EBOLOWA</option>
+        <option value="KRIBI">KRIBI</option>
       </select>
-      <input id="filterNeighborhood" type="text" placeholder="Rechercher un quartier..." class="flex-1 px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
-      <button id="filterBtn" type="button" class="px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-medium hover:bg-secondary transition">Filtrer</button>
-    </div>
-
-    <h2 class="text-xl font-bold text-primary mb-6">Annonces disponibles</h2>
-
-    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6" id="listingsGrid">
-
-      <!-- Listing 1 - Locked -->
-      <article class="listing-card bg-white rounded-2xl overflow-hidden shadow-sm border border-light/60" data-id="1" data-unlocked="false">
-        <div class="relative h-52 overflow-hidden bg-light">
-          <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=600&h=400&fit=crop" class="w-full h-full object-cover blurred" alt="">
-          <div class="lock-overlay absolute inset-0 bg-primary/50 flex flex-col items-center justify-center gap-2">
-            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span class="text-white text-sm font-medium">Photos verrouillées</span>
-          </div>
-          <span class="absolute top-3 left-3 bg-accent text-white text-xs font-medium px-2.5 py-1 rounded-lg">Studio moderne</span>
-          <button class="fav-toggle absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center text-secondary hover:text-red-500 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-          </button>
-        </div>
-        <div class="p-5">
-          <h3 class="font-semibold text-primary mb-1">Studio moderne – Akwa</h3>
-          <p class="text-sm text-secondary mb-3">Quartier Akwa · Douala</p>
-          <div class="flex flex-wrap gap-1.5 text-xs mb-4">
-            <span class="bg-bg px-2 py-1 rounded text-secondary">1 chambre</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">1 douche</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">Eau ✓</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">Électricité ✓</span>
-          </div>
-          <p class="text-sm text-secondary mb-4 line-clamp-2">Beau studio moderne entièrement meublé, proche des commodités, idéal pour étudiant ou jeune professionnel.</p>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-accent font-semibold text-sm">Visite : 2 000 FCFA</span>
-            <button onclick="unlockListing(1)" class="unlock-btn px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-secondary transition">
-              Débloquer
-            </button>
-          </div>
-          <a href="https://wa.me/2376XXXXXXXX" target="_blank" class="contact-btn hidden mt-3 w-full py-2.5 rounded-lg bg-green-600 text-white text-sm font-medium text-center hover:bg-green-700 transition">
-            Contacter le bailleur par WhatsApp
-          </a>
-        </div>
-      </article>
-
-      <!-- Listing 2 - Locked -->
-      <article class="listing-card bg-white rounded-2xl overflow-hidden shadow-sm border border-light/60" data-id="2" data-unlocked="false">
-        <div class="relative h-52 overflow-hidden bg-light">
-          <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=600&h=400&fit=crop" class="w-full h-full object-cover blurred" alt="">
-          <div class="lock-overlay absolute inset-0 bg-primary/50 flex flex-col items-center justify-center gap-2">
-            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-            <span class="text-white text-sm font-medium">Photos verrouillées</span>
-          </div>
-          <span class="absolute top-3 left-3 bg-accent text-white text-xs font-medium px-2.5 py-1 rounded-lg">Appartement moderne</span>
-          <button class="fav-toggle absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center text-secondary hover:text-red-500 transition">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-          </button>
-        </div>
-        <div class="p-5">
-          <h3 class="font-semibold text-primary mb-1">Appartement 3 chambres – Bonanjo</h3>
-          <p class="text-sm text-secondary mb-3">Quartier Bonanjo · Douala</p>
-          <div class="flex flex-wrap gap-1.5 text-xs mb-4">
-            <span class="bg-bg px-2 py-1 rounded text-secondary">3 chambres</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">2 douches</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">2 salons</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">Eau ✓</span>
-          </div>
-          <p class="text-sm text-secondary mb-4 line-clamp-2">Spacieux appartement moderne avec vue, sécurisé, dans un quartier résidentiel calme.</p>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-accent font-semibold text-sm">Visite : 3 500 FCFA</span>
-            <button onclick="unlockListing(2)" class="unlock-btn px-4 py-2 rounded-lg bg-accent text-white text-sm font-medium hover:bg-secondary transition">
-              Débloquer
-            </button>
-          </div>
-          <a href="https://wa.me/2376XXXXXXXX" target="_blank" class="contact-btn hidden mt-3 w-full py-2.5 rounded-lg bg-green-600 text-white text-sm font-medium text-center hover:bg-green-700 transition">
-            Contacter le bailleur par WhatsApp
-          </a>
-        </div>
-      </article>
-
-      <!-- Listing 3 - Already unlocked example -->
-      <article class="listing-card unlocked bg-white rounded-2xl overflow-hidden shadow-sm border border-light/60" data-id="3" data-unlocked="true">
-        <div class="relative h-52 overflow-hidden bg-light">
-          <img src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=600&h=400&fit=crop" class="w-full h-full object-cover" alt="">
-          <span class="absolute top-3 left-3 bg-accent text-white text-xs font-medium px-2.5 py-1 rounded-lg">Chambre moderne</span>
-          <button class="fav-toggle absolute top-3 right-3 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center text-red-500 transition">
-            <svg class="w-5 h-5" fill="currentColor" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-          </button>
-        </div>
-        <div class="p-5">
-          <h3 class="font-semibold text-primary mb-1">Chambre moderne – Makepe</h3>
-          <p class="text-sm text-secondary mb-3">Quartier Makepe · Douala</p>
-          <div class="flex flex-wrap gap-1.5 text-xs mb-4">
-            <span class="bg-bg px-2 py-1 rounded text-secondary">Eau ✓</span>
-            <span class="bg-bg px-2 py-1 rounded text-secondary">Électricité ✓</span>
-          </div>
-          <p class="text-sm text-secondary mb-4 line-clamp-2">Chambre moderne bien aérée, dans une résidence calme, proche des transports.</p>
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-green-600 font-semibold text-sm">✓ Déjà débloqué</span>
-          </div>
-          <a href="https://wa.me/2376XXXXXXXX" target="_blank" class="contact-btn mt-3 w-full py-2.5 rounded-lg bg-green-600 text-white text-sm font-medium text-center hover:bg-green-700 transition block">
-            Contacter le bailleur par WhatsApp
-          </a>
-        </div>
-      </article>
-    </div>
-  </div>
-
-  <!-- Payment Modal -->
-  <div id="paymentModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-primary/70 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-      <h3 class="text-xl font-bold text-primary mb-2">Débloquer la visite</h3>
-      <p class="text-secondary text-sm mb-4">Payez par Mobile Money pour voir les photos et contacter le bailleur. Une fois payé, le logement reste accessible pour vous.</p>
-      <div class="bg-bg rounded-xl p-4 mb-4 text-center">
-        <p class="text-sm text-secondary">Montant de la visite</p>
-        <p class="text-3xl font-bold text-accent" id="payAmount">2 000 FCFA</p>
+      <select id="filterType" class="px-3 py-2.5 rounded-xl border border-light bg-white text-sm">
+          <option value="">Tous les types</option>
+          <option value="CHAMBRE_MODERNE">Chambre moderne</option>
+          <option value="CHAMBRE_SIMPLE">Chambre simple</option>
+          <option value="STUDIO_MODERNE">Studio moderne</option>
+          <option value="STUDIO_SIMPLE">Studio simple</option>
+          <option value="APPARTEMENT_MODERNE">Appartement moderne</option>
+          <option value="APPARTEMENT_SIMPLE">Appartement simple</option>
+          <option value="LOCAL_COMMERCE">Local commerce</option>
+          <option value="LOCAL_AUTRE">Local autre</option>
+        </select>
+        <input id="filterNeighborhood" type="text" placeholder="Rechercher un quartier…"
+          class="flex-1 px-3 py-2.5 rounded-xl border border-light text-sm">
+        <button type="button" id="filterBtn" class="px-5 py-2.5 rounded-xl bg-accent text-white text-sm font-semibold">Filtrer</button>
       </div>
+      <p id="statusLine" class="text-xs text-secondary mb-3"></p>
+      <div id="listingsGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <p class="text-secondary col-span-full text-center py-10">Chargement…</p>
+      </div>
+    </section>
 
+    <!-- ========== VUE : logements débloqués ========== -->
+    <section id="viewUnlocked" class="hidden">
+      <div class="bg-white border border-light/60 rounded-2xl p-4 mb-5">
+        <h2 class="text-lg font-bold">Mes logements débloqués</h2>
+        <p class="text-sm text-secondary mt-1">
+          Ici apparaissent les annonces que vous avez payées. Photos visibles et contact WhatsApp pendant <strong>3 jours</strong>.
+        </p>
+      </div>
+      <div id="unlockedGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <p class="text-secondary col-span-full text-center py-10">Aucun logement débloqué pour le moment.</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal paiement -->
+  <div id="payModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-primary/70 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+      <h3 class="text-xl font-bold mb-1">Paiement de la visite</h3>
+      <p class="text-sm text-secondary mb-4">Après paiement, vous serez redirigé vers <strong>Logements débloqués</strong>.</p>
+      <div class="bg-bg rounded-xl p-4 text-center mb-4">
+        <p class="text-sm text-secondary">Montant</p>
+        <p id="payAmount" class="text-3xl font-bold text-accent">2 000 FCFA</p>
+      </div>
       <div id="payFormStep">
-        <div class="mb-3">
-          <label class="block text-sm font-medium text-primary mb-1">Opérateur</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" id="payMtn" class="pay-op py-2.5 rounded-xl border-2 border-yellow-400 bg-yellow-50 text-yellow-800 text-sm font-medium" data-op="MTN_MOMO">🟡 MTN MoMo</button>
-            <button type="button" id="payOrange" class="pay-op py-2.5 rounded-xl border-2 border-light text-secondary text-sm font-medium" data-op="ORANGE_MONEY">🟠 Orange</button>
-          </div>
+        <p class="text-sm font-medium mb-2">Opérateur</p>
+        <div class="grid grid-cols-2 gap-2 mb-4">
+          <button type="button" data-op="MTN_MOMO" class="pay-op border-2 border-yellow-400 bg-yellow-50 rounded-xl py-2.5 text-sm font-medium">MTN MoMo</button>
+          <button type="button" data-op="ORANGE_MONEY" class="pay-op border-2 border-light rounded-xl py-2.5 text-sm font-medium">Orange</button>
         </div>
-        <div class="mb-4">
-          <label class="block text-sm font-medium text-primary mb-1">Numéro Mobile Money</label>
-          <div class="flex">
-            <span class="inline-flex items-center px-3 rounded-l-xl border border-r-0 border-light bg-bg text-secondary text-sm">+237</span>
-            <input type="tel" id="payPhone" placeholder="6XX XXX XXX" maxlength="9"
-              class="flex-1 px-3 py-2.5 rounded-r-xl border border-light focus:border-accent outline-none text-sm">
-          </div>
+        <label class="text-sm font-medium">Numéro Mobile Money</label>
+        <div class="flex mt-1 mb-4">
+          <span class="px-3 py-2.5 rounded-l-xl border border-r-0 border-light bg-bg text-sm">+237</span>
+          <input id="payPhone" type="tel" maxlength="9" placeholder="6XXXXXXXX" class="flex-1 px-3 py-2.5 rounded-r-xl border border-light text-sm outline-none">
         </div>
         <div class="flex gap-3">
-          <button type="button" onclick="closePayment()" class="flex-1 py-3 rounded-xl border border-light text-secondary font-medium hover:bg-bg transition">Annuler</button>
-          <button type="button" id="paySubmitBtn" onclick="startPayment()" class="flex-1 py-3 rounded-xl bg-accent text-white font-medium hover:bg-secondary transition">Payer</button>
+          <button type="button" id="payCancelBtn" class="flex-1 py-3 rounded-xl border border-light text-secondary font-medium">Annuler</button>
+          <button type="button" id="paySubmitBtn" onclick="window.lfhDoPay && window.lfhDoPay()" class="flex-1 py-3 rounded-xl bg-accent text-white font-semibold">Payer</button>
         </div>
       </div>
-
-      <div id="payWaitStep" class="hidden text-center">
-        <div class="animate-pulse mb-4">
-          <p class="text-primary font-medium" id="payWaitMsg">Validez le paiement sur votre téléphone…</p>
-          <p class="text-sm text-secondary mt-2" id="payUssd"></p>
-        </div>
-        <p class="text-xs text-secondary mb-4">Ne fermez pas cette fenêtre. Vérification automatique…</p>
-        <button type="button" onclick="closePayment()" class="w-full py-2.5 rounded-xl border border-light text-secondary text-sm">Annuler</button>
+      <div id="payWaitStep" class="hidden text-center py-8">
+        <div class="inline-block w-10 h-10 border-4 border-accent border-t-transparent rounded-full animate-spin mb-3"></div>
+        <p class="font-medium">Paiement en cours…</p>
+        <p class="text-xs text-secondary mt-1">Redirection vers vos logements débloqués</p>
       </div>
     </div>
   </div>
 
-  <!-- Support Modal -->
-  <div id="supportModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-primary/70 backdrop-blur-sm p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6">
-      <h3 class="text-xl font-bold text-primary mb-4">Écrire au service client</h3>
-      <textarea rows="4" placeholder="Décrivez votre problème ou votre question..." class="w-full px-4 py-3 rounded-xl border border-light focus:border-accent outline-none resize-none mb-4"></textarea>
-      <div class="flex gap-3">
-        <button onclick="closeSupport()" class="flex-1 py-3 rounded-xl border border-light text-secondary font-medium">Annuler</button>
-        <button onclick="sendSupport()" class="flex-1 py-3 rounded-xl bg-accent text-white font-medium hover:bg-secondary transition">Envoyer</button>
-      </div>
+  <!-- Lightbox plein écran -->
+  <div id="lightbox" class="fixed inset-0 z-[80] hidden flex-col bg-black">
+    <div class="flex justify-between items-center px-4 py-3 text-white">
+      <p id="lbCounter" class="text-sm">1 / 1</p>
+      <button type="button" id="lbClose" class="w-10 h-10 rounded-full bg-white/15 text-2xl">&times;</button>
+    </div>
+    <div class="flex-1 flex items-center justify-center relative min-h-0">
+      <img id="lbImg" src="" class="max-h-full max-w-full object-contain" alt="">
+      <button type="button" id="lbPrev" class="absolute left-3 w-11 h-11 rounded-full bg-white/20 text-white text-2xl">‹</button>
+      <button type="button" id="lbNext" class="absolute right-3 w-11 h-11 rounded-full bg-white/20 text-white text-2xl">›</button>
     </div>
   </div>
-<script src="js/api.js"></script>
-  <script src="js/common.js"></script>
-<script src="js/tenant.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  var API = 'http://localhost:4000/api';
+  var UNLOCK_KEY = 'lfh_unlocks_v1';
+  var DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+  var TYPES = {
+    CHAMBRE_MODERNE: 'Chambre moderne', CHAMBRE_SIMPLE: 'Chambre simple',
+    STUDIO_MODERNE: 'Studio moderne', STUDIO_SIMPLE: 'Studio simple',
+    APPARTEMENT_MODERNE: 'Appartement moderne', APPARTEMENT_SIMPLE: 'Appartement simple',
+    LOCAL_COMMERCE: 'Local commerce', LOCAL_AUTRE: 'Local autre'
+  };
+  var LOCK_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A1931" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1" fill="#0A1931"/></svg>';
+
+  var curId = null, curPrice = 0, payOp = 'MTN_MOMO';
+  var lbImages = [], lbIndex = 0;
+  var allListingsCache = [];
+
+  function token() { return localStorage.getItem('token'); }
+  if (!token()) { location.href = 'login.html'; return; }
+
+  function media(u) {
+    if (!u) return '';
+    if (/^https?:\/\//i.test(u) || String(u).indexOf('data:') === 0) return u;
+    return 'http://localhost:4000' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
+  }
+  function parseImgs(v) {
+    if (!v) return [];
+    if (Array.isArray(v)) return v.filter(Boolean);
+    if (typeof v === 'string') {
+      try { var p = JSON.parse(v); return Array.isArray(p) ? p.filter(Boolean) : []; } catch (e) { return []; }
+    }
+    return [];
+  }
+  function readMap() {
+    try { return JSON.parse(localStorage.getItem(UNLOCK_KEY) || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveUnlock(id, until, images, wa, meta) {
+    var m = readMap();
+    m[id] = {
+      until: until || new Date(Date.now() + DAYS_MS).toISOString(),
+      images: images || [],
+      contactWhatsapp: wa || null,
+      meta: meta || m[id] && m[id].meta || {}
+    };
+    localStorage.setItem(UNLOCK_KEY, JSON.stringify(m));
+    updateBadge();
+  }
+  function getUnlock(id) {
+    var r = readMap()[id];
+    if (!r) return null;
+    if (new Date(r.until).getTime() < Date.now()) {
+      var m = readMap(); delete m[id];
+      localStorage.setItem(UNLOCK_KEY, JSON.stringify(m));
+      updateBadge();
+      return null;
+    }
+    return r;
+  }
+  function updateBadge() {
+    var m = readMap();
+    var n = Object.keys(m).filter(function (k) {
+      return m[k] && new Date(m[k].until).getTime() > Date.now();
+    }).length;
+    var el = document.getElementById('unlockBadge');
+    if (el) el.textContent = String(n);
+  }
+
+  async function api(method, path, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (token()) headers.Authorization = 'Bearer ' + token();
+    var opt = { method: method, headers: headers };
+    if (body) opt.body = JSON.stringify(body);
+    var res = await fetch(API + path, opt);
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || data.detail || ('Erreur ' + res.status));
+    return data;
+  }
+
+  /* onglets */
+  function showTab(name) {
+    var all = document.getElementById('viewAll');
+    var un = document.getElementById('viewUnlocked');
+    var tAll = document.getElementById('tabAll');
+    var tUn = document.getElementById('tabUnlocked');
+    if (name === 'unlocked') {
+      all.classList.add('hidden');
+      un.classList.remove('hidden');
+      tAll.className = 'tab-idle px-4 py-2 rounded-xl text-sm font-semibold';
+      tUn.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold';
+      renderUnlockedFolder();
+      history.replaceState(null, '', '#debloques');
+    } else {
+      un.classList.add('hidden');
+      all.classList.remove('hidden');
+      tUn.className = 'tab-idle px-4 py-2 rounded-xl text-sm font-semibold';
+      tAll.className = 'tab-active px-4 py-2 rounded-xl text-sm font-semibold';
+      history.replaceState(null, '', '#annonces');
+    }
+  }
+
+  document.getElementById('tabAll').onclick = function () { showTab('all'); };
+  document.getElementById('tabUnlocked').onclick = function () { showTab('unlocked'); };
+  document.getElementById('btnLogout').onclick = function () {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    location.href = 'index.html';
+  };
+  document.getElementById('filterBtn').onclick = loadListings;
+  document.getElementById('payCancelBtn').onclick = closePay;
+  document.getElementById('paySubmitBtn').onclick = submitPay;
+  document.getElementById('lbClose').onclick = closeLb;
+  document.getElementById('lbPrev').onclick = function () {
+    if (lbImages.length) showLb((lbIndex - 1 + lbImages.length) % lbImages.length);
+  };
+  document.getElementById('lbNext').onclick = function () {
+    if (lbImages.length) showLb((lbIndex + 1) % lbImages.length);
+  };
+  document.querySelectorAll('.pay-op').forEach(function (btn) {
+    btn.onclick = function () {
+      payOp = btn.getAttribute('data-op') || 'MTN_MOMO';
+      document.querySelectorAll('.pay-op').forEach(function (b) {
+        b.classList.remove('border-yellow-400', 'bg-yellow-50', 'border-orange-400', 'bg-orange-50');
+        b.classList.add('border-light');
+      });
+      if (payOp === 'MTN_MOMO') btn.classList.add('border-yellow-400', 'bg-yellow-50');
+      else btn.classList.add('border-orange-400', 'bg-orange-50');
+    };
+  });
+
+  /* ---------- annonces publiques ---------- */
+  async function loadListings() {
+    var grid = document.getElementById('listingsGrid');
+    grid.innerHTML = '<p class="text-secondary col-span-full text-center py-10">Chargement…</p>';
+    try {
+      var q = new URLSearchParams({ limit: '50' });
+      var city = document.getElementById('filterCity') && document.getElementById('filterCity').value;
+      var t = document.getElementById('filterType').value;
+      var n = document.getElementById('filterNeighborhood').value.trim();
+      if (city) q.set('city', city);
+      if (t) q.set('type', t);
+      if (n) q.set('neighborhood', n);
+      var data = await api('GET', '/listings?' + q.toString());
+      allListingsCache = data.listings || [];
+      document.getElementById('statusLine').textContent = allListingsCache.length + ' annonce(s)';
+      if (!allListingsCache.length) {
+        grid.innerHTML = '<p class="text-secondary col-span-full text-center py-10">Aucune annonce.</p>';
+        return;
+      }
+      grid.innerHTML = allListingsCache.map(renderPublicCard).join('');
+      updateBadge();
+    } catch (e) {
+      grid.innerHTML = '<p class="text-red-600 col-span-full text-center py-10">' + e.message + '</p>';
+    }
+  }
+
+  function renderPublicCard(l) {
+    var isFree = !!l.isFree || Number(l.visitPrice) <= 0;
+    var unlocked = !!l.isUnlocked || !!getUnlock(l.id);
+    var typeLabel = l.typeLabel || TYPES[l.type] || l.type || 'Logement';
+    var images = parseImgs(l.images).map(media);
+    var cover = media(l.coverImage) || images[0] || '';
+    var ph = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect fill="#B3CFE5" width="100%" height="100%"/><text x="50%" y="50%" text-anchor="middle" fill="#0A1931">Sans photo</text></svg>');
+    var price = Number(l.visitPrice) || 0;
+
+    var tags = [];
+    if (l.bedrooms) tags.push(l.bedrooms + ' ch.');
+    if (l.bathrooms) tags.push(l.bathrooms + ' douche(s)');
+    if (l.livingRooms) tags.push(l.livingRooms + ' salon(s)');
+    if (l.hasWater) tags.push('Eau');
+    if (l.hasElectricity) tags.push('Électricité');
+
+    var rents = [];
+    if (l.priceMonth) rents.push(Number(l.priceMonth).toLocaleString('fr-FR') + ' FCFA/mois');
+    if (l.priceDay) rents.push(Number(l.priceDay).toLocaleString('fr-FR') + ' FCFA/jour');
+    if (l.priceNight) rents.push(Number(l.priceNight).toLocaleString('fr-FR') + ' FCFA/nuit');
+
+    var bottom;
+    if (unlocked) {
+      bottom =
+        '<div class="mt-3 pt-3 border-t border-light/60 space-y-2">' +
+        '<p class="text-center text-green-600 text-xs font-semibold">Déjà débloqué</p>' +
+        '<button type="button" class="btn-go-unlocked w-full py-2.5 rounded-xl bg-primary text-white text-sm font-semibold">Voir dans Logements débloqués</button></div>';
+    } else {
+      bottom =
+        '<div class="mt-3 pt-3 border-t border-light/60 space-y-2 text-center">' +
+        '<p class="text-accent font-semibold text-sm">' + price.toLocaleString('fr-FR') + ' FCFA</p>' +
+        '<button type="button" class="btn-pay w-full py-3 rounded-xl bg-accent text-white text-sm font-semibold" data-id="' + l.id + '" data-price="' + price + '">Visiter et contacter le bailleur</button></div>';
+    }
+
+    return (
+      '<article class="bg-white rounded-2xl overflow-hidden border border-light/50 shadow-sm">' +
+        '<div class="relative h-48 bg-slate-100 overflow-hidden">' +
+          '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="' + (unlocked ? '' : 'filter:blur(7px);transform:scale(1.06)') + '" alt="">' +
+          (!unlocked
+            ? '<div class="absolute inset-0 bg-primary/25 flex items-center justify-center"><div class="w-12 h-12 rounded-xl bg-white shadow-md flex items-center justify-center">' + LOCK_SVG + '</div></div>'
+            : '') +
+          '<span class="absolute top-3 left-3 bg-accent text-white text-xs font-medium px-2.5 py-1 rounded-lg">' + typeLabel + '</span>' +
+          (isFree ? '<span class="absolute top-3 right-3 bg-green-600 text-white text-xs px-2.5 py-1 rounded-lg">Gratuit</span>' : '') +
+        '</div>' +
+        '<div class="p-4">' +
+          '<h3 class="font-semibold text-sm">' + typeLabel + ' – ' + (l.neighborhood || '') + '</h3>' +
+          '<p class="text-xs text-secondary mb-2">Quartier ' + (l.neighborhood || '—') + '</p>' +
+          (tags.length ? '<div class="flex flex-wrap gap-1 mb-2">' + tags.map(function (tg) {
+            return '<span class="text-[11px] bg-bg text-secondary px-2 py-0.5 rounded">' + tg + '</span>';
+          }).join('') + '</div>' : '') +
+          (rents.length ? '<p class="text-xs font-medium mb-1">' + rents.join(' · ') + '</p>' : '') +
+          (l.description ? '<p class="text-xs text-secondary line-clamp-2">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
+          bottom +
+        '</div></article>'
+    );
+  }
+
+  /* ---------- répertoire débloqués ---------- */
+  async function renderUnlockedFolder() {
+    var grid = document.getElementById('unlockedGrid');
+    grid.innerHTML = '<p class="text-secondary col-span-full text-center py-8">Chargement…</p>';
+
+    var items = [];
+
+    // 1) API serveur
+    try {
+      var res = await api('GET', '/visits/my-unlocks');
+      (res.unlocks || []).forEach(function (u) {
+        if (!u.listing) return;
+        var im = parseImgs(u.listing.images);
+        items.push({
+          id: u.listing.id,
+          type: u.listing.type,
+          neighborhood: u.listing.neighborhood,
+          visitPrice: u.listing.visitPrice,
+          images: im,
+          until: new Date(new Date(u.unlockedAt).getTime() + DAYS_MS).toISOString(),
+          contactWhatsapp: null
+        });
+      });
+    } catch (e) {
+      console.warn('my-unlocks', e);
+    }
+
+    // 2) localStorage (images + whatsapp)
+    var map = readMap();
+    Object.keys(map).forEach(function (id) {
+      var row = map[id];
+      if (!row || new Date(row.until).getTime() < Date.now()) return;
+      var existing = items.find(function (x) { return x.id === id; });
+      if (existing) {
+        if ((!existing.images || !existing.images.length) && row.images) existing.images = row.images;
+        existing.contactWhatsapp = row.contactWhatsapp || existing.contactWhatsapp;
+        existing.until = row.until || existing.until;
+        if (row.meta) Object.assign(existing, row.meta);
+      } else {
+        items.push(Object.assign({
+          id: id,
+          images: row.images || [],
+          contactWhatsapp: row.contactWhatsapp,
+          until: row.until
+        }, row.meta || {}));
+      }
+    });
+
+    // 3) enrichir depuis cache annonces + détail API si besoin
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var fromCache = allListingsCache.find(function (l) { return l.id === it.id; });
+      if (fromCache) {
+        it.type = it.type || fromCache.type;
+        it.neighborhood = it.neighborhood || fromCache.neighborhood;
+        it.description = it.description || fromCache.description;
+        it.bedrooms = it.bedrooms || fromCache.bedrooms;
+        it.bathrooms = it.bathrooms || fromCache.bathrooms;
+        it.livingRooms = it.livingRooms || fromCache.livingRooms;
+        it.hasWater = it.hasWater != null ? it.hasWater : fromCache.hasWater;
+        it.hasElectricity = it.hasElectricity != null ? it.hasElectricity : fromCache.hasElectricity;
+        it.priceMonth = it.priceMonth || fromCache.priceMonth;
+        it.priceDay = it.priceDay || fromCache.priceDay;
+        it.priceNight = it.priceNight || fromCache.priceNight;
+        if (!it.images || !it.images.length) it.images = parseImgs(fromCache.images);
+        if (!it.contactWhatsapp) {
+          it.contactWhatsapp = fromCache.contactWhatsapp ||
+            (fromCache.landlord && fromCache.landlord.whatsapp) || null;
+        }
+      }
+      if ((!it.images || !it.images.length) || !it.contactWhatsapp) {
+        try {
+          var det = await api('GET', '/listings/' + it.id);
+          var L = det.listing || det;
+          if (!it.images || !it.images.length) it.images = parseImgs(L.images);
+          it.contactWhatsapp = it.contactWhatsapp || L.contactWhatsapp ||
+            (L.landlord && L.landlord.whatsapp) || null;
+          it.type = it.type || L.type;
+          it.neighborhood = it.neighborhood || L.neighborhood;
+          it.description = it.description || L.description;
+          it.bedrooms = it.bedrooms || L.bedrooms;
+          it.bathrooms = it.bathrooms || L.bathrooms;
+          it.livingRooms = it.livingRooms || L.livingRooms;
+        } catch (e) {}
+      }
+    }
+
+    updateBadge();
+
+    if (!items.length) {
+      grid.innerHTML =
+        '<div class="col-span-full text-center py-12">' +
+        '<p class="text-secondary mb-2">Aucun logement débloqué pour le moment.</p>' +
+        '<p class="text-sm text-secondary">Payez une visite dans « Toutes les annonces » pour les retrouver ici.</p></div>';
+      return;
+    }
+
+    grid.innerHTML = items.map(renderUnlockedCard).join('');
+  }
+
+  function renderUnlockedCard(l) {
+    var typeLabel = TYPES[l.type] || l.type || 'Logement';
+    var images = parseImgs(l.images).map(media);
+    var cover = images[0] || '';
+    var ph = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect fill="#B3CFE5" width="100%" height="100%"/><text x="50%" y="50%" text-anchor="middle" fill="#0A1931">Sans photo</text></svg>');
+    var wa = String(l.contactWhatsapp || '').replace(/[^0-9]/g, '');
+    var dataIm = images.length ? encodeURIComponent(JSON.stringify(images)) : '';
+
+    var tags = [];
+    if (l.bedrooms) tags.push(l.bedrooms + ' ch.');
+    if (l.bathrooms) tags.push(l.bathrooms + ' douche(s)');
+    if (l.livingRooms) tags.push(l.livingRooms + ' salon(s)');
+    if (l.hasWater) tags.push('Eau');
+    if (l.hasElectricity) tags.push('Électricité');
+
+    var thumbs = '';
+    if (images.length > 1) {
+      thumbs = '<div class="flex gap-1 mt-2 overflow-x-auto">';
+      images.forEach(function (src, i) {
+        thumbs += '<img src="' + src + '" data-i="' + i + '" class="thumb-unlocked w-12 h-12 object-cover rounded-lg border cursor-pointer flex-shrink-0" alt="">';
+      });
+      thumbs += '</div>';
+    }
+
+    return (
+      '<article id="unlock-' + l.id + '" class="unlocked-card bg-white rounded-2xl overflow-hidden border border-green-200 shadow-sm" data-images="' + dataIm + '">' +
+        '<div class="relative h-48 bg-slate-100">' +
+          '<img src="' + (cover || ph) + '" class="main-unlocked w-full h-full object-cover cursor-pointer" alt="">' +
+          '<span class="absolute top-3 left-3 bg-green-600 text-white text-xs font-medium px-2.5 py-1 rounded-lg">Débloqué</span>' +
+        '</div>' +
+        '<div class="p-4">' +
+          '<h3 class="font-semibold text-sm">' + typeLabel + ' – ' + (l.neighborhood || '') + '</h3>' +
+          '<p class="text-xs text-secondary mb-1">Quartier ' + (l.neighborhood || '—') + '</p>' +
+          (l.until ? '<p class="text-xs text-green-700 mb-2">Jusqu’au ' + new Date(l.until).toLocaleString('fr-FR') + '</p>' : '') +
+          (tags.length ? '<div class="flex flex-wrap gap-1 mb-2">' + tags.map(function (tg) {
+            return '<span class="text-[11px] bg-bg px-2 py-0.5 rounded">' + tg + '</span>';
+          }).join('') + '</div>' : '') +
+          (l.description ? '<p class="text-xs text-secondary line-clamp-2 mb-2">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
+          thumbs +
+          '<div class="mt-3 pt-3 border-t border-light/60 space-y-2">' +
+            (images.length
+              ? '<button type="button" class="btn-browse w-full py-2.5 rounded-xl bg-primary text-white text-sm font-semibold">Parcourir les photos</button>'
+              : '') +
+            (wa
+              ? '<a href="https://wa.me/' + wa + '" target="_blank" rel="noopener" class="block w-full text-center py-2.5 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-semibold">Contacter le bailleur</a>'
+              : '<p class="text-center text-xs text-secondary">Contact WhatsApp indisponible</p>') +
+            '<button type="button" class="btn-remove-unlock w-full py-2 rounded-xl border border-red-200 text-red-600 text-sm font-medium" data-id="' + l.id + '">Retirer de mes debloques</button>' +
+          '</div>' +
+        '</div></article>'
+    );
+  }
+
+  document.addEventListener('click', function (e) {
+    var freeBtn = e.target.closest('.btn-free-unlock');
+    if (freeBtn) {
+      var fid = freeBtn.getAttribute('data-id');
+      freeBtn.disabled = true;
+      freeBtn.textContent = 'Déblocage…';
+      (async function () {
+        try {
+          var data = await api('POST', '/visits/initiate', { listingId: fid, paymentMethod: 'FREE' });
+          storeFromPayload(data, fid);
+          forceGoDebloques(fid);
+        } catch (err) {
+          try {
+            var conf = await api('POST', '/visits/confirm-simulation', { listingId: fid });
+            storeFromPayload(conf, fid);
+            forceGoDebloques(fid);
+          } catch (e2) {
+            alert(err.message || 'Erreur déblocage gratuit');
+            freeBtn.disabled = false;
+            freeBtn.textContent = 'Consulter les images et contacter le bailleur';
+          }
+        }
+      })();
+      return;
+    }
+    var payBtn = e.target.closest('.btn-pay');
+    if (payBtn) {
+      curId = payBtn.getAttribute('data-id');
+      curPrice = Number(payBtn.getAttribute('data-price') || 0);
+      openPay();
+      return;
+    }
+    if (e.target.closest('.btn-go-unlocked')) {
+      showTab('unlocked');
+      renderUnlockedFolder();
+      return;
+    }
+    var rm = e.target.closest('.btn-remove-unlock');
+    if (rm) {
+      removeFromUnlocked(rm.getAttribute('data-id'));
+      return;
+    }
+    var browse = e.target.closest('.btn-browse');
+    if (browse) {
+      var card = browse.closest('.unlocked-card');
+      if (card && card.getAttribute('data-images')) {
+        try { openLb(JSON.parse(decodeURIComponent(card.getAttribute('data-images'))), 0); } catch (err) {}
+      }
+      return;
+    }
+    var mainU = e.target.closest('.main-unlocked');
+    if (mainU) {
+      var c2 = mainU.closest('.unlocked-card');
+      if (c2 && c2.getAttribute('data-images')) {
+        try { openLb(JSON.parse(decodeURIComponent(c2.getAttribute('data-images'))), 0); } catch (err) {}
+      }
+      return;
+    }
+    var th = e.target.closest('.thumb-unlocked');
+    if (th) {
+      var c3 = th.closest('.unlocked-card');
+      if (c3 && c3.getAttribute('data-images')) {
+        try { openLb(JSON.parse(decodeURIComponent(c3.getAttribute('data-images'))), Number(th.getAttribute('data-i') || 0)); } catch (err) {}
+      }
+    }
+  });
+
+  /* ---------- paiement → enregistrement → onglet débloqués ---------- */
+  function openPay() {
+    if (curPrice <= 0) {
+      finalizeUnlock(curId);
+      return;
+    }
+    document.getElementById('payAmount').textContent = curPrice.toLocaleString('fr-FR') + ' FCFA';
+    document.getElementById('payFormStep').classList.remove('hidden');
+    document.getElementById('payWaitStep').classList.add('hidden');
+    var m = document.getElementById('payModal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+  function closePay() {
+    var m = document.getElementById('payModal');
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
+
+
+  async function submitPay() {
+    console.log('[LFH] submitPay click, curId=', curId);
+    var phone = (document.getElementById('payPhone').value || '').replace(/\s/g, '');
+    if (phone.length < 9) {
+      alert('Entrez un numero Mobile Money valide (9 chiffres).');
+      return;
+    }
+    if (!curId) {
+      alert('Annonce introuvable. Rechargez la page et reessayez.');
+      return;
+    }
+
+    var listingId = curId;
+    document.getElementById('payFormStep').classList.add('hidden');
+    document.getElementById('payWaitStep').classList.remove('hidden');
+
+    try {
+      var data = await api('POST', '/visits/initiate', {
+        listingId: listingId,
+        phone: '237' + phone,
+        paymentMethod: payOp
+      });
+      console.log('[LFH] initiate OK', data);
+
+      if (data.alreadyUnlocked || data.mode === 'free' || data.unlocked) {
+        storeFromPayload(data, listingId);
+        forceGoDebloques(listingId);
+        return;
+      }
+
+      // Mode CamerPay : ouvrir la page de paiement + poll + confirmation au retour
+      if (data.mode === 'camerpay') {
+        try {
+          sessionStorage.setItem('lfh_pending_tx', data.transactionId || '');
+          sessionStorage.setItem('lfh_pending_listing', listingId || '');
+        } catch (e) {}
+        var waitMsg = document.getElementById('payWaitMsg') || document.querySelector('#payWaitStep p');
+        if (waitMsg) waitMsg.textContent = 'Finalisez le paiement sur CamerPay, puis revenez ici…';
+        if (data.payUrl) {
+          try { window.open(data.payUrl, '_blank'); } catch (e) {}
+          if (waitMsg) {
+            waitMsg.innerHTML = '1) Ouvrez <a href="' + data.payUrl + '" target="_blank" class="text-accent underline font-semibold">CamerPay pour payer</a><br>2) Revenez ici — le logement sera debloque automatiquement.';
+          }
+        }
+        var txId = data.transactionId;
+        var attempts = 0;
+        var maxAttempts = 60;
+        async function claimIfPaid() {
+          try {
+            var conf = await api('POST', '/visits/confirm-simulation', {
+              transactionId: txId,
+              listingId: listingId
+            });
+            if (conf && conf.unlocked) {
+              storeFromPayload(conf, listingId);
+              try {
+                sessionStorage.removeItem('lfh_pending_tx');
+                sessionStorage.removeItem('lfh_pending_listing');
+              } catch (e) {}
+              forceGoDebloques(listingId);
+              return true;
+            }
+          } catch (e) { console.warn('claim', e); }
+          return false;
+        }
+        var poll = setInterval(async function () {
+          attempts++;
+          try {
+            var st = await api('GET', '/visits/status/' + encodeURIComponent(txId));
+            console.log('[LFH] camerpay status', st);
+            if (st.status === 'SUCCESSFUL' || st.status === 'SUCCESS' || st.unlocked) {
+              clearInterval(poll);
+              storeFromPayload(st, listingId);
+              try {
+                sessionStorage.removeItem('lfh_pending_tx');
+                sessionStorage.removeItem('lfh_pending_listing');
+              } catch (e) {}
+              forceGoDebloques(listingId);
+              return;
+            }
+            if (st.status === 'FAILED' || st.status === 'FAILURE') {
+              clearInterval(poll);
+              alert('Paiement echoue ou annule.');
+              closePay();
+              return;
+            }
+          } catch (e) { console.warn(e); }
+          // Toutes les ~15s tenter claim (webhook local souvent absent)
+          if (attempts % 5 === 0) {
+            var ok = await claimIfPaid();
+            if (ok) { clearInterval(poll); return; }
+          }
+          if (attempts >= maxAttempts) {
+            clearInterval(poll);
+            var ok2 = await claimIfPaid();
+            if (!ok2) {
+              alert('Si le paiement est fait, cliquez OK puis ouvrez « Logements debloques ».');
+              try { sessionStorage.setItem('lfh_just_paid', listingId); } catch (e) {}
+              forceGoDebloques(listingId);
+            }
+          }
+        }, 3000);
+        return;
+      }
+
+      // Mode simulation (Campay non configure)
+      if (data.mode === 'simulation' || !data.mode) {
+        try {
+          var conf = null;
+          try {
+            conf = await api('POST', '/visits/unlock', { listingId: listingId, paymentMethod: 'MTN_MOMO' });
+          } catch (e1) {
+            conf = await api('POST', '/visits/confirm-simulation', { listingId: listingId });
+          }
+          storeFromPayload(conf, listingId);
+        } catch (e2) {
+          console.warn('[LFH] unlock fallback', e2);
+          saveUnlock(listingId, null, [], null, {});
+        }
+        forceGoDebloques(listingId);
+        return;
+      }
+
+      // Mode Campay reel : attendre validation Mobile Money
+      var waitMsg = document.getElementById('payWaitMsg') || document.querySelector('#payWaitStep p');
+      if (waitMsg) {
+        waitMsg.textContent = data.ussdCode
+          ? ('Validez sur votre telephone. USSD: ' + data.ussdCode)
+          : 'Validez le paiement MTN MoMo / Orange sur votre telephone…';
+      }
+      var txId = data.transactionId;
+      var attempts = 0;
+      var maxAttempts = 60; // ~3 min (toutes les 3s)
+      var poll = setInterval(async function () {
+        attempts++;
+        try {
+          var st = await api('GET', '/visits/status/' + encodeURIComponent(txId));
+          console.log('[LFH] status', st);
+          if (st.status === 'SUCCESSFUL' || st.status === 'SUCCESS' || st.unlocked) {
+            clearInterval(poll);
+            storeFromPayload(st, listingId);
+            forceGoDebloques(listingId);
+          } else if (st.status === 'FAILED' || st.status === 'FAILURE') {
+            clearInterval(poll);
+            alert('Paiement echoue ou annule.');
+            closePay();
+          } else if (attempts >= maxAttempts) {
+            clearInterval(poll);
+            alert('Delai depasse. Si vous avez paye, rechargez la page ou allez dans Logements debloques.');
+            closePay();
+          }
+        } catch (e) {
+          console.warn('poll', e);
+          if (attempts >= maxAttempts) {
+            clearInterval(poll);
+            closePay();
+          }
+        }
+      }, 3000);
+    } catch (err) {
+      console.error('[LFH] pay error', err);
+      alert('Erreur paiement : ' + (err.message || err) + '\n\nRegarde aussi le terminal backend (ligne [Campay]).');
+      closePay();
+    }
+  }
+
+  function forceGoDebloques(listingId) {
+    console.log('[LFH] REDIRECT debloques', listingId);
+    try {
+      if (listingId) sessionStorage.setItem('lfh_just_paid', listingId);
+    } catch (e) {}
+    try { closePay(); } catch (e) {}
+    alert('Paiement reussi !\n\nVotre annonce debloquee est disponible dans l\'onglet « Logements debloques ».\nVous pouvez y voir les photos et contacter le bailleur pendant 3 jours.');
+    window.location.replace('tenant-dashboard.html#debloques');
+  }
+
+  async function finalizeUnlock(listingId) {
+    try {
+      var conf = await api('POST', '/visits/unlock', { listingId: listingId, paymentMethod: 'MTN_MOMO' });
+      storeFromPayload(conf, listingId);
+    } catch (e1) {
+      try {
+        var conf2 = await api('POST', '/visits/confirm-simulation', { listingId: listingId });
+        storeFromPayload(conf2, listingId);
+      } catch (e2) {
+        saveUnlock(listingId, null, [], null, {});
+      }
+    }
+    forceGoDebloques(listingId);
+  }
+
+
+  function storeFromPayload(conf, fallbackId) {
+    var listing = (conf && conf.listing) || {};
+    var id = listing.id || fallbackId || curId;
+    var images = parseImgs(listing.images);
+    var wa = listing.contactWhatsapp || (listing.landlord && listing.landlord.whatsapp) || null;
+    var until = (conf && conf.unlockedUntil) || new Date(Date.now() + DAYS_MS).toISOString();
+    var meta = {
+      type: listing.type,
+      neighborhood: listing.neighborhood,
+      description: listing.description,
+      bedrooms: listing.bedrooms,
+      bathrooms: listing.bathrooms,
+      livingRooms: listing.livingRooms,
+      hasWater: listing.hasWater,
+      hasElectricity: listing.hasElectricity,
+      priceMonth: listing.priceMonth,
+      priceDay: listing.priceDay,
+      priceNight: listing.priceNight
+    };
+    // enrich from cache
+    var cached = allListingsCache.find(function (x) { return x.id === id; });
+    if (cached) {
+      meta.type = meta.type || cached.type;
+      meta.neighborhood = meta.neighborhood || cached.neighborhood;
+      meta.description = meta.description || cached.description;
+      meta.bedrooms = meta.bedrooms || cached.bedrooms;
+      meta.bathrooms = meta.bathrooms || cached.bathrooms;
+      meta.livingRooms = meta.livingRooms || cached.livingRooms;
+      if (!images.length) images = parseImgs(cached.images);
+      if (!wa) wa = cached.contactWhatsapp || (cached.landlord && cached.landlord.whatsapp);
+    }
+    saveUnlock(id, until, images, wa, meta);
+  }
+
+  async function removeFromUnlocked(listingId) {
+    if (!listingId) return;
+    if (!confirm('Retirer ce logement de vos debloques ?')) return;
+    try { await api('DELETE', '/visits/unlock/' + listingId); } catch (e) { console.warn(e); }
+    var m = readMap();
+    delete m[listingId];
+    localStorage.setItem(UNLOCK_KEY, JSON.stringify(m));
+    updateBadge();
+    renderUnlockedFolder();
+    loadListings();
+  }
+
+  function goToUnlocked(focusId) {
+    showTab('unlocked');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (focusId) {
+      setTimeout(function () {
+        var el = document.getElementById('unlock-' + focusId);
+        if (el) {
+          el.classList.add('ring-2', 'ring-accent');
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }, 400);
+    }
+  }
+
+  /* lightbox */
+  function openLb(images, i) {
+    lbImages = images || [];
+    if (!lbImages.length) return;
+    showLb(i || 0);
+    var lb = document.getElementById('lightbox');
+    lb.classList.remove('hidden');
+    lb.style.display = 'flex';
+  }
+  function showLb(i) {
+    lbIndex = i;
+    document.getElementById('lbImg').src = lbImages[i];
+    document.getElementById('lbCounter').textContent = (i + 1) + ' / ' + lbImages.length;
+  }
+  function closeLb() {
+    var lb = document.getElementById('lightbox');
+    lb.classList.add('hidden');
+    lb.style.display = 'none';
+  }
+
+  /* boot */
+  // Expose pour onclick HTML
+  window.lfhDoPay = submitPay;
+  window.lfhOpenPay = openPay;
+
+  updateBadge();
+  loadListings().then(function () {
+    var hash = (location.hash || '').replace('#', '');
+    if (hash === 'debloques' || hash.indexOf('debloques') === 0) {
+      showTab('unlocked');
+      (async function resumePendingPay() {
+        var ptx = null, plid = null, paid = null;
+        try {
+          ptx = sessionStorage.getItem('lfh_pending_tx');
+          plid = sessionStorage.getItem('lfh_pending_listing');
+          paid = sessionStorage.getItem('lfh_just_paid');
+        } catch (e) {}
+        if (ptx) {
+          try {
+            var st = await api('GET', '/visits/status/' + encodeURIComponent(ptx));
+            if (st && (st.unlocked || st.status === 'SUCCESSFUL' || st.status === 'SUCCESS')) {
+              storeFromPayload(st, plid);
+            } else {
+              var conf = await api('POST', '/visits/confirm-simulation', {
+                transactionId: ptx,
+                listingId: plid
+              });
+              if (conf && conf.unlocked) storeFromPayload(conf, plid);
+            }
+          } catch (e) {
+            try {
+              var conf2 = await api('POST', '/visits/confirm-simulation', {
+                transactionId: ptx,
+                listingId: plid
+              });
+              if (conf2 && conf2.unlocked) storeFromPayload(conf2, plid);
+            } catch (e2) { console.warn(e2); }
+          }
+          try {
+            sessionStorage.removeItem('lfh_pending_tx');
+            sessionStorage.removeItem('lfh_pending_listing');
+          } catch (e) {}
+        }
+        await renderUnlockedFolder();
+        updateBadge();
+        var focus = paid || plid;
+        try { sessionStorage.removeItem('lfh_just_paid'); } catch (e) {}
+        if (focus) {
+          setTimeout(function () {
+            var el = document.getElementById('unlock-' + focus);
+            if (el) {
+              el.classList.add('ring-2', 'ring-accent');
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+          }, 400);
+        }
+      })();
+    }
+  });
+})();
+</script>
 </body>
 </html>

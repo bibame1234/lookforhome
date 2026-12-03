@@ -65,4 +65,33 @@ async function getStats(req, res) {
   }
 }
 
-module.exports = { getLandlords, getTenants, getStats };
+
+async function deleteTenant(req, res) {
+  try {
+    const id = req.params.id;
+    const user = await prisma.user.findFirst({ where: { id, role: 'TENANT' } });
+    if (!user) return res.status(404).json({ error: 'Locataire introuvable' });
+    await prisma.user.delete({ where: { id } });
+    res.json({ message: 'Locataire supprimé' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
+  }
+}
+
+async function deleteLandlord(req, res) {
+  try {
+    const id = req.params.id;
+    const user = await prisma.user.findFirst({ where: { id, role: 'LANDLORD' } });
+    if (!user) return res.status(404).json({ error: 'Bailleur introuvable' });
+    await prisma.user.delete({ where: { id } });
+    res.json({ message: 'Bailleur supprimé' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Erreur serveur', detail: err.message });
+  }
+}
+
+module.exports = { getLandlords, getTenants, getStats, deleteTenant, deleteLandlord };
+
+

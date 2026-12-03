@@ -38,7 +38,7 @@
         <span class="font-semibold hidden sm:inline">Administration</span>
       </div>
       <div class="flex items-center gap-4">
-        <span class="text-sm text-light">Admin · Marie</span>
+        <span class="text-sm text-light">Admin</span>
         <button onclick="logout()" class="text-sm font-medium text-light hover:text-white">Déconnexion</button>
       </div>
     </div>
@@ -74,6 +74,7 @@
       <button data-tab="tenants" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-secondary hover:bg-light/50 whitespace-nowrap">Locataires</button>
       <button data-tab="visits" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-secondary hover:bg-light/50 whitespace-nowrap">Historique visites</button>
       <button data-tab="notifications" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-secondary hover:bg-light/50 whitespace-nowrap">Notifications</button>
+      
       <button data-tab="settings" class="tab-btn px-4 py-2 rounded-xl text-sm font-medium text-secondary hover:bg-light/50 whitespace-nowrap">Paramètres</button>
     </div>
 
@@ -134,12 +135,28 @@
           </div>
           <div>
             <label class="block text-sm font-medium text-primary mb-1">Quartier *</label>
-            <input type="text" id="adminNeighborhood" required placeholder="Ex: Akwa, Bonanjo..." class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
+            <input type="text" id="adminNeighborhood" required placeholder="Ex: Bissono..." class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
           </div>
           <div>
-            <label class="block text-sm font-medium text-primary mb-1">Description * (max 250 mots)</label>
+            <label class="block text-sm font-medium text-primary mb-1">Description * (max 100 mots)</label>
             <textarea id="adminDescription" rows="3" required class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm resize-none"></textarea>
           </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-sm font-medium text-primary mb-1">Prix / mois (optionnel)</label>
+              <input type="number" id="adminPriceMonth" min="0" placeholder="ex: 50.000" class="w-full px-3 py-2 rounded-xl border border-light text-sm">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-primary mb-1">Prix / jour (optionnel)</label>
+              <input type="number" id="adminPriceDay" min="0" placeholder="ex: 5.000" class="w-full px-3 py-2 rounded-xl border border-light text-sm">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-primary mb-1">Prix / nuit (optionnel)</label>
+              <input type="number" id="adminPriceNight" min="0" placeholder="ex: 8.000" class="w-full px-3 py-2 rounded-xl border border-light text-sm">
+            </div>
+          </div>
+
           <div>
             <label class="block text-sm font-medium text-primary mb-1">Photos du logement <span class="text-secondary font-normal">(max 10)</span></label>
             <div class="border-2 border-dashed border-light rounded-xl p-6 text-center hover:border-accent transition cursor-pointer">
@@ -154,7 +171,18 @@
             <p id="adminPhotoCount" class="text-xs text-secondary mt-1 hidden"><span id="adminPhotoCountNum">0</span> / 10 photos sélectionnées</p>
           </div>
           <div>
-            <label class="block text-sm font-medium text-primary mb-1">Prix de la visite (FCFA)</label>
+            
+          <div>
+            <label class="block text-sm font-medium text-primary mb-1">Choississez unw ville</label>
+            <select id="adminCity" class="w-full px-3 py-2 rounded-xl border border-light text-sm">
+              <option value="SANGMELIMA">SANGMELIMA</option>
+              <option value="EBOLOWA">EBOLOWA</option>
+              <option value="KRIBI">KRIBI</option>
+            </select>
+          </div>
+
+          <label class="block text-sm font-medium text-primary mb-1">Prix de la visite (FCFA)</label>
+          <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" id="adminVisitFree" class="rounded border-accent"> Publication <strong>gratuite</strong> (images ouvertes et contactez le bailleur via WhatsApp)</label>
             <input type="number" id="adminVisitPrice" value="2000" min="0" class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
           </div>
           <button type="submit" class="w-full py-3 rounded-xl bg-accent text-white font-semibold hover:bg-secondary transition">Publier</button>
@@ -345,14 +373,26 @@
     </div>
 
     <!-- ========== SETTINGS ========== -->
+    <div id="tab-vehicles" class="tab-content hidden"></div>
+
     <div id="tab-settings" class="tab-content hidden">
       <div class="bg-white rounded-2xl border border-light/50 p-6 max-w-lg space-y-6">
         <h2 class="text-lg font-bold text-primary">Paramètres</h2>
         
         <div>
-          <label class="block text-sm font-medium text-primary mb-1">Prix par défaut de la visite (FCFA)</label>
-          <input type="number" value="2000" class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
+          <label class="block text-sm font-medium text-primary mb-1">Prix par défaut visite logement (FCFA)</label>
+          <input type="number" id="settingVisitPrice" value="2000" min="0" class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
+          <p class="text-xs text-secondary mt-1">Mettre <strong>0</strong> pour une visite gratuite par défaut.</p>
         </div>
+        <div>
+          <label class="block text-sm font-medium text-primary mb-1">Prix mise en contact chauffeur (FCFA)</label>
+          <input type="number" id="settingContactPrice" value="1000" min="0" class="w-full px-4 py-2.5 rounded-xl border border-light focus:border-accent outline-none text-sm">
+          <p class="text-xs text-secondary mt-1">Mettre <strong>0</strong> pour un contact chauffeur gratuit.</p>
+        </div>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" id="settingContactFree" class="rounded border-accent text-accent">
+          Forcer la mise en contact chauffeur gratuite
+        </label>
 
         <div>
           <label class="block text-sm font-medium text-primary mb-1">Numéro WhatsApp Service Client</label>

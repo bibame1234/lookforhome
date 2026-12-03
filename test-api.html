@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Test API LookForHome</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    button { margin: 4px 8px 4px 0; padding: 10px 16px; cursor: pointer; }
+    pre { background: #f1f5f9; padding: 12px; border-radius: 8px; overflow: auto; white-space: pre-wrap; }
+    .ok { color: #15803d; } .err { color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h1>Diagnostic LookForHome</h1>
+  <p>Ouvre cette page pendant que le backend tourne (<code>npm run dev</code>).</p>
+  <button id="b1">1. Tester API http://localhost:4000</button>
+  <button id="b2">2. Lister les annonces</button>
+  <button id="b3">3. Tester déblocage (besoin token locataire)</button>
+  <pre id="out">En attente…</pre>
+<script>
+var out = document.getElementById('out');
+function log(msg, ok) {
+  out.innerHTML += '<div class="' + (ok === false ? 'err' : ok === true ? 'ok' : '') + '">' + msg + '</div>';
+}
+document.getElementById('b1').onclick = async function () {
+  out.textContent = '';
+  try {
+    var r = await fetch('http://localhost:4000/');
+    var j = await r.json();
+    log('API OK : ' + JSON.stringify(j), true);
+  } catch (e) {
+    log('API INACCESSIBLE : ' + e.message, false);
+    log('→ Lance le backend : cd backend && npm run dev', false);
+  }
+};
+document.getElementById('b2').onclick = async function () {
+  out.textContent = '';
+  try {
+    var token = localStorage.getItem('token');
+    var headers = token ? { Authorization: 'Bearer ' + token } : {};
+    var r = await fetch('http://localhost:4000/api/listings?limit=5', { headers: headers });
+    var j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    log('Annonces : ' + (j.listings || []).length, true);
+    (j.listings || []).forEach(function (l) {
+      var imgs = l.images;
+      if (typeof imgs === 'string') { try { imgs = JSON.parse(imgs); } catch (e) { imgs = []; } }
+      log('- ' + l.id.slice(0,8) + ' | ' + l.neighborhood + ' | prix=' + l.visitPrice + ' | unlocked=' + l.isUnlocked + ' | images=' + (Array.isArray(imgs) ? imgs.length : 0));
+    });
+  } catch (e) {
+    log('Erreur listings : ' + e.message, false);
+  }
+};
+document.getElementById('b3').onclick = async function () {
+  out.textContent = '';
+  var token = localStorage.getItem('token');
+  if (!token) {
+    log('Pas de token. Connecte-toi d abord sur tenant-dashboard.html en locataire.', false);
+    return;
+  }
+  try {
+    var r = await fetch('http://localhost:4000/api/listings?limit=1', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    var j = await r.json();
+    var l = (j.listings || [])[0];
+    if (!l) { log('Aucune annonce', false); return; }
+    log('Test unlock sur ' + l.id, true);
+    var r2 = await fetch('http://localhost:4000/api/visits/unlock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ listingId: l.id, paymentMethod: 'MTN_MOMO' })
+    });
+    var j2 = await r2.json();
+    log('HTTP ' + r2.status + ' : ' + JSON.stringify(j2, null, 2), r2.ok);
+  } catch (e) {
+    log('Erreur unlock : ' + e.message, false);
+  }
+};
+</script>
+</body>
+</html>
