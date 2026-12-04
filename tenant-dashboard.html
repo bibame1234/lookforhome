@@ -136,7 +136,7 @@
 (function () {
   'use strict';
 
-  var API = 'http://lookforhome-backend-production.up.railway.app/api';
+  var API = 'https://lookforhome-backend-production.up.railway.app/api';
   var UNLOCK_KEY = 'lfh_unlocks_v1';
   var DAYS_MS = 3 * 24 * 60 * 60 * 1000;
   var TYPES = {
@@ -146,7 +146,7 @@
     LOCAL_COMMERCE: 'Local commerce', LOCAL_AUTRE: 'Local autre'
   };
   var LOCK_SVG =
-    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A1931" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1" fill="#0A1931"/></svg>';
+    '<svg xmlns="https://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A1931" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1" fill="#0A1931"/></svg>';
 
   var curId = null, curPrice = 0, payOp = 'MTN_MOMO';
   var lbImages = [], lbIndex = 0;
@@ -158,7 +158,7 @@
   function media(u) {
     if (!u) return '';
     if (/^https?:\/\//i.test(u) || String(u).indexOf('data:') === 0) return u;
-    return 'http://lookforhome-backend-production.up.railway.app/api' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
+    return 'https://lookforhome-backend-production.up.railway.app' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
   }
   function parseImgs(v) {
     if (!v) return [];
