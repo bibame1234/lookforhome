@@ -136,7 +136,7 @@
 (function () {
   'use strict';
 
-  var API = 'http://localhost:4000/api';
+  var API = 'http://lookforhome-backend-production.up.railway.app/api';
   var UNLOCK_KEY = 'lfh_unlocks_v1';
   var DAYS_MS = 3 * 24 * 60 * 60 * 1000;
   var TYPES = {
@@ -158,7 +158,7 @@
   function media(u) {
     if (!u) return '';
     if (/^https?:\/\//i.test(u) || String(u).indexOf('data:') === 0) return u;
-    return 'http://localhost:4000' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
+    return 'http://lookforhome-backend-production.up.railway.app/api' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
   }
   function parseImgs(v) {
     if (!v) return [];

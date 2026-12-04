@@ -14,7 +14,7 @@ const LOCK_SVG =
 function mediaUrl(u) {
   if (!u) return '';
   if (/^https?:\/\//i.test(u) || String(u).indexOf('data:') === 0) return u;
-  return 'http://localhost:4000' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
+  return 'https://lookforhome-backend-production.up.railway.app/api' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
 }
 function parseImgs(v) {
   if (!v) return [];
@@ -141,7 +141,7 @@ async function loadHomeListings() {
   if (!track) return;
   track.innerHTML = '<p class="text-secondary text-center py-8 col-span-full">Chargement des annonces…</p>';
   try {
-    const res = await fetch('http://localhost:4000/api/listings?limit=30');
+    const res = await fetch('https://lookforhome-backend-production.up.railway.app/api/listings?limit=30');
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error(data.error || 'API');
     const list = data.listings || [];

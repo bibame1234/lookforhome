@@ -157,7 +157,7 @@
   function token() { return localStorage.getItem('token'); }
   function apiBase() {
     if (typeof API_BASE !== 'undefined') return API_BASE;
-    return 'http://localhost:4000/api';
+    return 'https://lookforhome-backend-production.up.railway.app/api';
   }
   function media(u) {
     if (!u) return '';
