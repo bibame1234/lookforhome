@@ -90,16 +90,16 @@
   <div id="payModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-primary/70 p-4">
     <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
       <h3 class="text-xl font-bold mb-1">Paiement de la visite</h3>
-      <p class="text-sm text-secondary mb-4">Après paiement, vous serez redirigé vers <strong>Logements débloqués</strong>.</p>
+      <p class="text-sm text-secondary mb-4">Après paiement, vos logements sont disponibles dans  <strong>Mes logements débloqués</strong>.</p>
       <div class="bg-bg rounded-xl p-4 text-center mb-4">
         <p class="text-sm text-secondary">Montant</p>
         <p id="payAmount" class="text-3xl font-bold text-accent">2 000 FCFA</p>
       </div>
       <div id="payFormStep">
-        <p class="text-sm font-medium mb-2">Opérateur</p>
+        <p class="text-sm font-medium mb-2">choississez un pérateur</p>
         <div class="grid grid-cols-2 gap-2 mb-4">
           <button type="button" data-op="MTN_MOMO" class="pay-op border-2 border-yellow-400 bg-yellow-50 rounded-xl py-2.5 text-sm font-medium">MTN MoMo</button>
-          <button type="button" data-op="ORANGE_MONEY" class="pay-op border-2 border-light rounded-xl py-2.5 text-sm font-medium">Orange</button>
+          <button type="button" data-op="ORANGE_MONEY" class="pay-op border-2 border-light rounded-xl py-2.5 text-sm font-medium">Orange Money</button>
         </div>
         <label class="text-sm font-medium">Numéro Mobile Money</label>
         <div class="flex mt-1 mb-4">
@@ -734,7 +734,7 @@
             closePay();
           } else if (attempts >= maxAttempts) {
             clearInterval(poll);
-            alert('Delai depasse. Si vous avez paye, rechargez la page ou allez dans Logements debloques.');
+            alert('Delai depassé. Si vous avez paye, rechargez la page ou allez dans Logements debloques.');
             closePay();
           }
         } catch (e) {
