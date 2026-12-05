@@ -146,7 +146,7 @@
     LOCAL_COMMERCE: 'Local commerce', LOCAL_AUTRE: 'Local autre'
   };
   var LOCK_SVG =
-    '<svg xmlns="https://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A1931" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1" fill="#0A1931"/></svg>';
+    '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0A1931" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/><circle cx="12" cy="16" r="1" fill="#0A1931"/></svg>';
 
   var curId = null, curPrice = 0, payOp = 'MTN_MOMO';
   var lbImages = [], lbIndex = 0;
@@ -511,15 +511,9 @@
           storeFromPayload(data, fid);
           forceGoDebloques(fid);
         } catch (err) {
-          try {
-            var conf = await api('POST', '/visits/confirm-simulation', { listingId: fid });
-            storeFromPayload(conf, fid);
-            forceGoDebloques(fid);
-          } catch (e2) {
-            alert(err.message || 'Erreur déblocage gratuit');
-            freeBtn.disabled = false;
-            freeBtn.textContent = 'Consulter les images et contacter le bailleur';
-          }
+          alert(err.message || 'Erreur déblocage gratuit');
+          freeBtn.disabled = false;
+          freeBtn.textContent = 'Consulter les images et contacter le bailleur';
         }
       })();
       return;
@@ -634,12 +628,10 @@
         var attempts = 0;
         var maxAttempts = 60;
         async function claimIfPaid() {
+          // Uniquement via statut réel CamerPay — pas de simulation
           try {
-            var conf = await api('POST', '/visits/confirm-simulation', {
-              transactionId: txId,
-              listingId: listingId
-            });
-            if (conf && conf.unlocked) {
+            var conf = await api('GET', '/visits/status/' + encodeURIComponent(txId));
+            if (conf && (conf.unlocked || conf.status === 'SUCCESSFUL' || conf.status === 'SUCCESS')) {
               storeFromPayload(conf, listingId);
               try {
                 sessionStorage.removeItem('lfh_pending_tx');
@@ -656,7 +648,7 @@
           try {
             var st = await api('GET', '/visits/status/' + encodeURIComponent(txId));
             console.log('[LFH] camerpay status', st);
-            if (st.status === 'SUCCESSFUL' || st.status === 'SUCCESS' || st.unlocked) {
+            if (st.status === 'SUCCESSFUL' || st.status === 'SUCCESS' || st.unlocked === true) {
               clearInterval(poll);
               storeFromPayload(st, listingId);
               try {
@@ -666,14 +658,13 @@
               forceGoDebloques(listingId);
               return;
             }
-            if (st.status === 'FAILED' || st.status === 'FAILURE') {
+            if (st.status === 'FAILED' || st.status === 'FAILURE' || st.status === 'CANCELLED') {
               clearInterval(poll);
-              alert('Paiement echoue ou annule.');
+              alert('Paiement echoue ou annule. Aucun debloquage.');
               closePay();
               return;
             }
           } catch (e) { console.warn(e); }
-          // Toutes les ~15s tenter claim (webhook local souvent absent)
           if (attempts % 5 === 0) {
             var ok = await claimIfPaid();
             if (ok) { clearInterval(poll); return; }
@@ -682,9 +673,8 @@
             clearInterval(poll);
             var ok2 = await claimIfPaid();
             if (!ok2) {
-              alert('Si le paiement est fait, cliquez OK puis ouvrez « Logements debloques ».');
-              try { sessionStorage.setItem('lfh_just_paid', listingId); } catch (e) {}
-              forceGoDebloques(listingId);
+              alert('Paiement non confirme par CamerPay.\n\nLe logement n\'a PAS ete debloque.\nVerifiez votre solde / historique Mobile Money.\nSi vous avez ete debite, contactez le support avec la reference: ' + txId);
+              closePay();
             }
           }
         }, 3000);
@@ -768,8 +758,8 @@
       storeFromPayload(conf, listingId);
     } catch (e1) {
       try {
-        var conf2 = await api('POST', '/visits/confirm-simulation', { listingId: listingId });
-        storeFromPayload(conf2, listingId);
+        // Pas de simulation silencieuse en production
+        console.warn('[LFH] finalize sans confirm-simulation auto');
       } catch (e2) {
         saveUnlock(listingId, null, [], null, {});
       }
@@ -881,19 +871,13 @@
             if (st && (st.unlocked || st.status === 'SUCCESSFUL' || st.status === 'SUCCESS')) {
               storeFromPayload(st, plid);
             } else {
-              var conf = await api('POST', '/visits/confirm-simulation', {
-                transactionId: ptx,
-                listingId: plid
-              });
-              if (conf && conf.unlocked) storeFromPayload(conf, plid);
+              var conf = await api('GET', '/visits/status/' + encodeURIComponent(ptx));
+              if (conf && (conf.unlocked || conf.status === 'SUCCESSFUL' || conf.status === 'SUCCESS')) storeFromPayload(conf, plid);
             }
           } catch (e) {
             try {
-              var conf2 = await api('POST', '/visits/confirm-simulation', {
-                transactionId: ptx,
-                listingId: plid
-              });
-              if (conf2 && conf2.unlocked) storeFromPayload(conf2, plid);
+              var conf2 = await api('GET', '/visits/status/' + encodeURIComponent(ptx));
+              if (conf2 && (conf2.unlocked || conf2.status === 'SUCCESSFUL' || conf2.status === 'SUCCESS')) storeFromPayload(conf2, plid);
             } catch (e2) { console.warn(e2); }
           }
           try {
