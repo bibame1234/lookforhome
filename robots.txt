@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Allow: /index.html
+Allow: /login.html
+Allow: /register.html
+Allow: /privacy.html
+Allow: /tenant-dashboard.html
+Allow: /landlord-dashboard.html
+
+Disallow: /Admin.html
+Disallow: /admin-dashboard.html
+Disallow: /driver-dashboard.html
+Disallow: /test-api.html
+
+Sitemap: https://www.lookforhome.site/sitemap.xml
