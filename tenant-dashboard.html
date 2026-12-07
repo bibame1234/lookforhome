@@ -317,6 +317,11 @@
         '<div class="mt-3 pt-3 border-t border-light/60 space-y-2">' +
         '<p class="text-center text-green-600 text-xs font-semibold">Déjà débloqué</p>' +
         '<button type="button" class="btn-go-unlocked w-full py-2.5 rounded-xl bg-primary text-white text-sm font-semibold">Voir dans Logements débloqués</button></div>';
+    } else if (isFree) {
+      bottom =
+        '<div class="mt-3 pt-3 border-t border-light/60 space-y-2 text-center">' +
+        '<p class="text-green-600 font-semibold text-sm">Gratuit</p>' +
+        '<button type="button" class="btn-free-unlock w-full py-3 rounded-xl bg-primary text-white text-sm font-semibold" data-id="' + l.id + '">Consulter les images et contacter le bailleur</button></div>';
     } else {
       bottom =
         '<div class="mt-3 pt-3 border-t border-light/60 space-y-2 text-center">' +
@@ -365,9 +370,10 @@
           type: u.listing.type,
           neighborhood: u.listing.neighborhood,
           visitPrice: u.listing.visitPrice,
+          description: u.listing.description,
           images: im,
           until: new Date(new Date(u.unlockedAt).getTime() + DAYS_MS).toISOString(),
-          contactWhatsapp: null
+          contactWhatsapp: u.listing.contactWhatsapp || (u.listing.landlord && u.listing.landlord.whatsapp) || null
         });
       });
     } catch (e) {
@@ -509,7 +515,12 @@
         try {
           var data = await api('POST', '/visits/initiate', { listingId: fid, paymentMethod: 'FREE' });
           storeFromPayload(data, fid);
-          forceGoDebloques(fid);
+          // message adapté gratuit
+          try {
+            if (fid) sessionStorage.setItem('lfh_just_paid', fid);
+          } catch (e) {}
+          alert('Accès gratuit activé.\n\nLe logement est disponible dans l\'onglet « Logements débloqués ».');
+          window.location.replace('tenant-dashboard.html#debloques');
         } catch (err) {
           alert(err.message || 'Erreur déblocage gratuit');
           freeBtn.disabled = false;
