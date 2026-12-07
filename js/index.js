@@ -109,7 +109,7 @@ function buildCard(l) {
   return (
     '<article class="home-card bg-white rounded-2xl overflow-hidden border border-light/50 shadow-sm">' +
       '<div class="relative h-48 bg-slate-100 overflow-hidden">' +
-        '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="filter:blur(7px);transform:scale(1.06)" alt="">' +
+        '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="' + (isFree ? '' : 'filter:blur(7px);transform:scale(1.06)') + '" alt="">' +
         (isFree ? '' :
           '<div class="absolute inset-0 bg-primary/25 flex items-center justify-center">' +
             '<div class="w-12 h-12 rounded-xl bg-white shadow-md flex items-center justify-center">' + LOCK_SVG + '</div></div>') +
