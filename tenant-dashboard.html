@@ -326,7 +326,7 @@
       bottom =
         '<div class="mt-3 pt-3 border-t border-light/60 space-y-2 text-center">' +
         '<p class="text-accent font-semibold text-sm">' + price.toLocaleString('fr-FR') + ' FCFA</p>' +
-        '<button type="button" class="btn-pay w-full py-3 rounded-xl bg-accent text-white text-sm font-semibold" data-id="' + l.id + '" data-price="' + price + '">Visiter et contacter le bailleur</button></div>';
+        '<button type="button" class="btn-pay w-full py-3 rounded-xl bg-accent text-white text-sm font-semibold" data-id="' + l.id + '" data-price="' + price + '" data-paylink="' + (l.paymentLink ? String(l.paymentLink).replace(/"/g, '') : '') + '">Visiter et contacter le bailleur</button></div>';
     }
 
     return (
@@ -513,7 +513,28 @@
       freeBtn.textContent = 'Déblocage…';
       (async function () {
         try {
-          var data = await api('POST', '/visits/initiate', { listingId: fid, paymentMethod: 'FREE' });
+          
+      // Lien de paiement CamerPay (configuré par l'admin)
+      if (window.__lfhPayLink) {
+        var linkData = await api('POST', '/visits/start-link-payment', { listingId: listingId });
+        if (linkData.alreadyUnlocked || linkData.unlocked) {
+          storeFromPayload(linkData, listingId);
+          forceGoDebloques(listingId);
+          return;
+        }
+        try {
+          sessionStorage.setItem('lfh_pending_tx', linkData.transactionId || '');
+          sessionStorage.setItem('lfh_pending_listing', listingId);
+          sessionStorage.setItem('lfh_payment_link_mode', '1');
+        } catch (e) {}
+        var dest = linkData.paymentLink || window.__lfhPayLink;
+        if (dest) {
+          window.location.href = dest;
+          return;
+        }
+      }
+
+      var data = await api('POST', '/visits/initiate', { listingId: fid, paymentMethod: 'FREE' });
           storeFromPayload(data, fid);
           // message adapté gratuit
           try {
@@ -533,6 +554,7 @@
     if (payBtn) {
       curId = payBtn.getAttribute('data-id');
       curPrice = Number(payBtn.getAttribute('data-price') || 0);
+      window.__lfhPayLink = payBtn.getAttribute('data-paylink') || '';
       openPay();
       return;
     }
@@ -608,6 +630,27 @@
     document.getElementById('payWaitStep').classList.remove('hidden');
 
     try {
+      
+      // Lien de paiement CamerPay (configuré par l'admin)
+      if (window.__lfhPayLink) {
+        var linkData = await api('POST', '/visits/start-link-payment', { listingId: listingId });
+        if (linkData.alreadyUnlocked || linkData.unlocked) {
+          storeFromPayload(linkData, listingId);
+          forceGoDebloques(listingId);
+          return;
+        }
+        try {
+          sessionStorage.setItem('lfh_pending_tx', linkData.transactionId || '');
+          sessionStorage.setItem('lfh_pending_listing', listingId);
+          sessionStorage.setItem('lfh_payment_link_mode', '1');
+        } catch (e) {}
+        var dest = linkData.paymentLink || window.__lfhPayLink;
+        if (dest) {
+          window.location.href = dest;
+          return;
+        }
+      }
+
       var data = await api('POST', '/visits/initiate', {
         listingId: listingId,
         phone: '237' + phone,
@@ -630,9 +673,18 @@
         var waitMsg = document.getElementById('payWaitMsg') || document.querySelector('#payWaitStep p');
         if (waitMsg) waitMsg.textContent = 'Finalisez le paiement sur CamerPay, puis revenez ici…';
         if (data.payUrl) {
-          try { window.open(data.payUrl, '_blank'); } catch (e) {}
           if (waitMsg) {
-            waitMsg.innerHTML = '1) Ouvrez <a href="' + data.payUrl + '" target="_blank" class="text-accent underline font-semibold">CamerPay pour payer</a><br>2) Revenez ici — le logement sera debloque automatiquement.';
+            waitMsg.innerHTML = 'Redirection vers la page de paiement CamerPay…';
+          }
+          // Parcours officiel : page CamerPay (évite souvent « choix indisponible » USSD)
+          try {
+            window.location.href = data.payUrl;
+            return;
+          } catch (e) {
+            try { window.open(data.payUrl, '_blank'); } catch (e2) {}
+            if (waitMsg) {
+              waitMsg.innerHTML = '1) Ouvrez <a href="' + data.payUrl + '" target="_blank" class="text-accent underline font-semibold">CamerPay pour payer</a><br>2) Revenez ici — déblocage auto si paiement OK.';
+            }
           }
         }
         var txId = data.transactionId;
@@ -823,6 +875,30 @@
     updateBadge();
     renderUnlockedFolder();
     loadListings();
+
+  // Retour après lien de paiement CamerPay
+  (async function claimAfterPaymentLink() {
+    try {
+      var mode = sessionStorage.getItem('lfh_payment_link_mode');
+      var plid = sessionStorage.getItem('lfh_pending_listing');
+      if (mode === '1' && plid && token()) {
+        var conf = await api('POST', '/visits/claim-link-payment', { listingId: plid });
+        if (conf && conf.unlocked) {
+          storeFromPayload(conf, plid);
+          sessionStorage.removeItem('lfh_payment_link_mode');
+          sessionStorage.removeItem('lfh_pending_listing');
+          sessionStorage.removeItem('lfh_pending_tx');
+          alert('Paiement enregistré. Votre logement est dans « Logements débloqués ».');
+          showTab('unlocked');
+          renderUnlockedFolder();
+        }
+      }
+    } catch (e) {
+      console.warn('claim link', e);
+      // L'utilisateur peut recliquer « J'ai payé » si on ajoute le bouton
+    }
+  })();
+
   }
 
   function goToUnlocked(focusId) {

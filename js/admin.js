@@ -154,6 +154,7 @@ document.addEventListener('DOMContentLoaded', () => {
           neighborhood: neighborhood,
           description: description,
           visitPrice: visitPrice,
+          paymentLink: ((document.getElementById('adminPaymentLink') || {}).value || '').trim() || null,
           city: (document.getElementById('adminCity') || {}).value || 'SANGMELIMA',
           priceMonth: pm && pm.value !== '' ? Number(pm.value) : null,
           priceDay: pd && pd.value !== '' ? Number(pd.value) : null,
@@ -237,6 +238,7 @@ async function loadSubmissions() {
         '<label class="inline-flex items-center gap-1"><input type="radio" name="paymode-' + s.id + '" value="paid" class="sub-paymode" checked> Payant</label>' +
         '<label class="inline-flex items-center gap-1"><input type="radio" name="paymode-' + s.id + '" value="free" class="sub-paymode"> Gratuit</label>' +
         '<input type="number" class="sub-price w-28 px-2 py-1.5 border rounded-lg text-sm" placeholder="Prix FCFA" value="' + (s.visitPrice||2000) + '">' +
+        '<input type="url" class="sub-paylink flex-1 min-w-[200px] px-2 py-1.5 border rounded-lg text-sm" placeholder="Lien paiement CamerPay (si payant)" value="">' +
         '<label class="text-xs text-secondary">Ville</label>' +
         '<select class="sub-city border rounded-lg px-2 py-1.5 text-sm">' +
         '<option value="SANGMELIMA">Sangmélima</option>' +
@@ -258,10 +260,12 @@ async function loadSubmissions() {
         const coverIndex = cover ? Number(cover.value) : 0;
         try {
           const city = (card.querySelector('.sub-city') || {}).value || 'SANGMELIMA';
+          const payLink = (card.querySelector('.sub-paylink') || {}).value || '';
           await AdminAPI.approve(btn.dataset.id, {
             visitPrice: payFree ? 0 : price,
             coverIndex,
-            city: city
+            city: city,
+            paymentLink: payFree ? '' : payLink.trim()
           });
           alert('Logement publié !');
           loadSubmissions();
