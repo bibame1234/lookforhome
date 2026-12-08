@@ -14,7 +14,8 @@ const LOCK_SVG =
 function mediaUrl(u) {
   if (!u) return '';
   if (/^https?:\/\//i.test(u) || String(u).indexOf('data:') === 0) return u;
-  return 'https://lookforhome-backend-production.up.railway.app/api' + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
+  const base = (typeof API_BASE !== 'undefined' ? API_BASE : 'https://lookforhome-backend-production.up.railway.app/api').replace(/\/api\/?$/, '');
+  return base + (String(u).charAt(0) === '/' ? u : '/uploads/' + u);
 }
 function parseImgs(v) {
   if (!v) return [];
@@ -141,7 +142,8 @@ async function loadHomeListings() {
   if (!track) return;
   track.innerHTML = '<p class="text-secondary text-center py-8 col-span-full">Chargement des annonces…</p>';
   try {
-    const res = await fetch('https://lookforhome-backend-production.up.railway.app/api/listings?limit=30');
+    const apiRoot = (typeof API_BASE !== 'undefined' ? API_BASE : 'https://lookforhome-backend-production.up.railway.app/api');
+    const res = await fetch(apiRoot + '/listings?limit=30');
     const data = await res.json().catch(function () { return {}; });
     if (!res.ok) throw new Error(data.error || 'API');
     const list = data.listings || [];
@@ -152,6 +154,6 @@ async function loadHomeListings() {
     track.className = 'grid sm:grid-cols-2 lg:grid-cols-3 gap-5 px-2 sm:px-0';
     track.innerHTML = list.map(buildCard).join('');
   } catch (err) {
-    track.innerHTML = '<p class="text-secondary text-center py-8 col-span-full">Impossible de charger les annonces (backend port 4000).</p>';
+    track.innerHTML = '<p class="text-secondary text-center py-8 col-span-full">Impossible de charger les annonces. Vérifiez que le backend est en ligne.</p>';
   }
 }
