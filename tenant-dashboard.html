@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -332,7 +333,7 @@
     return (
       '<article class="bg-white rounded-2xl overflow-hidden border border-light/50 shadow-sm">' +
         '<div class="relative h-48 bg-slate-100 overflow-hidden">' +
-          '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="' + ((unlocked || isFree) ? '' : 'filter:blur(7px);transform:scale(1.06)') + '" alt="">' +
+          '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="' + ((unlocked || isFree) ? '' : 'filter:blur(3px);transform:scale(1.03)') + '" alt="">' +
           ((!unlocked && !isFree)
             ? '<div class="absolute inset-0 bg-primary/25 flex items-center justify-center"><div class="w-12 h-12 rounded-xl bg-white shadow-md flex items-center justify-center">' + LOCK_SVG + '</div></div>'
             : '') +
@@ -346,7 +347,7 @@
             return '<span class="text-[11px] bg-bg text-secondary px-2 py-0.5 rounded">' + tg + '</span>';
           }).join('') + '</div>' : '') +
           (rents.length ? '<p class="text-xs font-medium mb-1">' + rents.join(' · ') + '</p>' : '') +
-          (l.description ? '<p class="text-xs text-secondary line-clamp-2">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
+          (l.description ? '<p class="text-xs text-secondary whitespace-pre-wrap">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
           bottom +
         '</div></article>'
     );
@@ -490,7 +491,7 @@
           (tags.length ? '<div class="flex flex-wrap gap-1 mb-2">' + tags.map(function (tg) {
             return '<span class="text-[11px] bg-bg px-2 py-0.5 rounded">' + tg + '</span>';
           }).join('') + '</div>' : '') +
-          (l.description ? '<p class="text-xs text-secondary line-clamp-2 mb-2">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
+          (l.description ? '<p class="text-xs text-secondary mb-2 whitespace-pre-wrap">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
           thumbs +
           '<div class="mt-3 pt-3 border-t border-light/60 space-y-2">' +
             (images.length

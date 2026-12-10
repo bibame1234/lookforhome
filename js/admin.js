@@ -231,7 +231,7 @@ async function loadSubmissions() {
       return '<div class="bg-white rounded-xl border border-light/50 p-4" data-sub-id="' + s.id + '">' +
         '<p class="font-medium text-primary">' + (TYPE_LABELS[s.type] || s.type) + ' – ' + s.neighborhood + '</p>' +
         '<p class="text-sm text-secondary">Par ' + (s.submittedBy?.name || '—') + ' · ' + (s.submittedBy?.whatsapp || '—') + '</p>' +
-        '<p class="text-xs text-secondary mt-1 line-clamp-2">' + (s.description || '') + '</p>' +
+        '<p class="text-xs text-secondary mt-1 whitespace-pre-wrap">' + (s.description || '') + '</p>' +
         thumbs +
         '<div class="flex flex-wrap gap-2 mt-3 items-center">' +
         '<div class="flex flex-wrap items-center gap-3 text-sm">' +

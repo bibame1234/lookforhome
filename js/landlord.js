@@ -24,6 +24,105 @@ const TYPE_LABELS = {
   LOCAL_AUTRE: 'Local pour autre activité',
 };
 
+
+const CONTRACT_KEY = 'lfh_landlord_contract_v1';
+
+function ensureToastStyles() {
+  if (document.getElementById('lfh-toast-style')) return;
+  const s = document.createElement('style');
+  s.id = 'lfh-toast-style';
+  s.textContent = `
+    #lfh-toast-root{position:fixed;top:1rem;right:1rem;z-index:9999;display:flex;flex-direction:column;gap:.6rem;max-width:22rem}
+    .lfh-toast{background:linear-gradient(135deg,#0A1931,#1A3D63);color:#F6FAFD;border:1px solid #4A7FA7;border-radius:1rem;padding:.9rem 1.1rem;box-shadow:0 12px 40px rgba(10,25,49,.35);font-size:.875rem;line-height:1.4;animation:lfhIn .25s ease}
+    .lfh-toast.ok{border-color:#4A7FA7;background:linear-gradient(135deg,#1A3D63,#0A1931)}
+    .lfh-toast.err{border-color:#f87171;background:linear-gradient(135deg,#1A3D63,#3f1d1d)}
+    .lfh-toast .t-title{font-weight:600;color:#B3CFE5;margin-bottom:.2rem}
+    @keyframes lfhIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+    #lfh-wait-overlay{position:fixed;inset:0;z-index:9998;background:rgba(10,25,49,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:1rem}
+    #lfh-wait-overlay .box{background:#F6FAFD;border-radius:1.25rem;padding:1.5rem 1.75rem;max-width:22rem;text-align:center;box-shadow:0 20px 50px rgba(10,25,49,.3);border:1px solid #B3CFE5}
+    #lfh-wait-overlay .spin{width:2rem;height:2rem;border:3px solid #B3CFE5;border-top-color:#4A7FA7;border-radius:50%;margin:0 auto .9rem;animation:lfhSpin .8s linear infinite}
+    @keyframes lfhSpin{to{transform:rotate(360deg)}}
+    #lfh-contract-modal{position:fixed;inset:0;z-index:10000;background:rgba(10,25,49,.6);display:flex;align-items:center;justify-content:center;padding:1rem}
+    #lfh-contract-modal .panel{background:#F6FAFD;border-radius:1.25rem;max-width:32rem;width:100%;max-height:90vh;overflow:auto;padding:1.5rem;border:1px solid #B3CFE5;box-shadow:0 25px 60px rgba(10,25,49,.35)}
+    #lfh-contract-modal h2{color:#0A1931;font-size:1.15rem;font-weight:700;margin-bottom:.75rem}
+    #lfh-contract-modal .body{color:#1A3D63;font-size:.875rem;line-height:1.55;white-space:pre-line}
+    #lfh-contract-modal label{display:flex;align-items:flex-start;gap:.5rem;margin-top:1rem;font-size:.875rem;color:#0A1931}
+    #lfh-contract-modal button{margin-top:1rem;width:100%;padding:.75rem;border-radius:.75rem;background:#4A7FA7;color:#fff;font-weight:600}
+    #lfh-contract-modal button:disabled{opacity:.45;cursor:not-allowed}
+  `;
+  document.head.appendChild(s);
+}
+
+function showToast(message, type) {
+  ensureToastStyles();
+  let root = document.getElementById('lfh-toast-root');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'lfh-toast-root';
+    document.body.appendChild(root);
+  }
+  const el = document.createElement('div');
+  el.className = 'lfh-toast ' + (type === 'err' ? 'err' : 'ok');
+  el.innerHTML = '<div class="t-title">LookForHome</div><div></div>';
+  el.lastChild.textContent = message;
+  root.appendChild(el);
+  setTimeout(() => { el.remove(); }, 4500);
+}
+
+function showWait(msg) {
+  ensureToastStyles();
+  let o = document.getElementById('lfh-wait-overlay');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'lfh-wait-overlay';
+    o.innerHTML = '<div class="box"><div class="spin"></div><p class="msg text-sm" style="color:#0A1931;font-weight:600"></p></div>';
+    document.body.appendChild(o);
+  }
+  o.querySelector('.msg').textContent = msg || 'Veuillez patienter, votre logement est en cours de soumission…';
+  o.style.display = 'flex';
+}
+function hideWait() {
+  const o = document.getElementById('lfh-wait-overlay');
+  if (o) o.style.display = 'none';
+}
+
+function showLandlordContract() {
+  if (localStorage.getItem(CONTRACT_KEY) === '1') return;
+  ensureToastStyles();
+  if (document.getElementById('lfh-contract-modal')) return;
+  const m = document.createElement('div');
+  m.id = 'lfh-contract-modal';
+  m.innerHTML = `
+    <div class="panel">
+      <h2>Contrat avec les bailleurs – LookForHome</h2>
+      <div class="body">Bienvenue sur LookForHome.
+
+En publiant des annonces sur la plateforme, vous vous engagez à :
+1. Fournir des informations exactes et à jour sur vos logements (type, quartier, équipements, photos).
+2. Ne pas publier de contenus frauduleux, trompeurs ou illégaux.
+3. Respecter les locataires et répondre de manière professionnelle via WhatsApp.
+4. Accepter que LookForHome puisse valider, refuser ou retirer une annonce non conforme.
+5. Reconnaître que les frais de mise en relation / visite éventuels sont définis par l’administration de la plateforme.
+6. Ne pas contourner les règles de la plateforme pour contourner les frais légitimes.
+
+LookForHome agit comme intermédiaire de mise en relation et n’est pas partie au contrat de location entre vous et le locataire.
+
+En cliquant sur « Je signe et j’accepte le contrat », vous confirmez avoir lu et accepté ces conditions.</div>
+      <label><input type="checkbox" id="lfh-contract-check"> J’ai lu le contrat et j’accepte ses termes</label>
+      <button type="button" id="lfh-contract-btn" disabled>Je signe et j’accepte le contrat</button>
+    </div>`;
+  document.body.appendChild(m);
+  const chk = document.getElementById('lfh-contract-check');
+  const btn = document.getElementById('lfh-contract-btn');
+  chk.addEventListener('change', () => { btn.disabled = !chk.checked; });
+  btn.addEventListener('click', () => {
+    localStorage.setItem(CONTRACT_KEY, '1');
+    m.remove();
+    showToast('Contrat accepté. Bienvenue parmi les bailleurs LookForHome.', 'ok');
+  });
+}
+
+
 const STATUS_LABELS = {
   PENDING: { text: 'En attente', class: 'bg-yellow-100 text-yellow-800' },
   PUBLISHED: { text: 'Publié', class: 'bg-green-100 text-green-800' },
@@ -39,6 +138,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   displayUserName();
+  showLandlordContract();
 
   // ---------- Onglets ----------
   document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -170,6 +270,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const originalText = btn.textContent;
       btn.disabled = true;
       btn.textContent = 'Envoi...';
+      showWait('Veuillez patienter, votre logement est en cours de soumission…');
 
       try {
         // Upload des photos d'abord (max 10)
@@ -196,15 +297,18 @@ document.addEventListener('DOMContentLoaded', () => {
           priceNight: document.getElementById('priceNight')?.value || null,
         });
 
-        alert('Soumission envoyée avec succès ! Elle sera examinée par l’équipe admin.');
+        hideWait();
+        showToast('Soumission envoyée avec succès ! Elle sera examinée par l’équipe admin.', 'ok');
         listingForm.reset();
         roomsFields.classList.add('hidden');
         selectedFiles = [];
         renderPhotoPreview();
         if (wordCount) wordCount.textContent = '0';
       } catch (err) {
-        alert('Erreur : ' + (err.message || 'Impossible d’envoyer la soumission'));
+        hideWait();
+        showToast('Erreur : ' + (err.message || 'Impossible d’envoyer la soumission'), 'err');
       } finally {
+        hideWait();
         btn.disabled = false;
         btn.textContent = originalText;
       }

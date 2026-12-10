@@ -59,32 +59,6 @@ document.addEventListener('DOMContentLoaded', function () {
     mobileMenu.classList.toggle('hidden');
   });
   loadHomeListings();
-
-  // Animations au scroll (style marketplace pro)
-  const revealEls = document.querySelectorAll('.reveal');
-  if (revealEls.length && 'IntersectionObserver' in window) {
-    const io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) {
-          en.target.classList.add('visible');
-          io.unobserve(en.target);
-        }
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    revealEls.forEach(function (el) { io.observe(el); });
-  } else {
-    revealEls.forEach(function (el) { el.classList.add('visible'); });
-  }
-  const topBtn = document.getElementById('scrollTopBtn');
-  if (topBtn) {
-    window.addEventListener('scroll', function () {
-      if (window.scrollY > 420) topBtn.classList.add('show');
-      else topBtn.classList.remove('show');
-    }, { passive: true });
-    topBtn.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
-  }
 });
 
 function buildCard(l) {
@@ -108,9 +82,9 @@ function buildCard(l) {
   if (l.priceNight) rents.push(Number(l.priceNight).toLocaleString('fr-FR') + ' FCFA/nuit');
 
   return (
-    '<article class="home-card bg-white rounded-2xl overflow-hidden border border-light/50 shadow-sm">' +
+    '<article class="bg-white rounded-2xl overflow-hidden border border-light/50 shadow-sm">' +
       '<div class="relative h-48 bg-slate-100 overflow-hidden">' +
-        '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="' + (isFree ? '' : 'filter:blur(7px);transform:scale(1.06)') + '" alt="">' +
+        '<img src="' + (cover || ph) + '" class="w-full h-full object-cover" style="' + (isFree ? '' : 'filter:blur(3px);transform:scale(1.03)') + '" alt="">' +
         (isFree ? '' :
           '<div class="absolute inset-0 bg-primary/25 flex items-center justify-center">' +
             '<div class="w-12 h-12 rounded-xl bg-white shadow-md flex items-center justify-center">' + LOCK_SVG + '</div></div>') +
@@ -125,7 +99,7 @@ function buildCard(l) {
           return '<span class="text-[11px] bg-bg text-secondary px-2 py-0.5 rounded">' + tg + '</span>';
         }).join('') + '</div>' : '') +
         (rents.length ? '<p class="text-xs font-medium text-primary mb-1">' + rents.join(' · ') + '</p>' : '') +
-        (l.description ? '<p class="text-xs text-secondary line-clamp-2 mb-2">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
+        (l.description ? '<p class="text-xs text-secondary whitespace-pre-wrap mb-2">' + String(l.description).replace(/</g, '&lt;') + '</p>' : '') +
         '<div class="flex justify-between items-center pt-2 border-t border-light/50">' +
           '<span class="text-accent font-semibold text-sm">' + price + '</span>' +
           (isFree
