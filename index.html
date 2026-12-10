@@ -25,6 +25,29 @@
   </script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+
+<style id="lfh-steps-fix">
+#comment-ca-marche .reveal,
+#comment-ca-marche .step-card {
+  opacity: 1 !important;
+  transform: none !important;
+}
+#comment-ca-marche .step-card {
+  background: #fff;
+  border-radius: 1.25rem;
+  padding: 2rem 1.5rem;
+  text-align: center;
+  border: 1px solid rgba(74, 127, 167, 0.18);
+  box-shadow: 0 8px 28px rgba(10, 25, 49, 0.06);
+}
+#comment-ca-marche .step-num {
+  width: 3.5rem; height: 3.5rem; margin: 0 auto 1.25rem;
+  border-radius: 1rem; display: flex; align-items: center; justify-content: center;
+  font-size: 1.35rem; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, #4A7FA7, #0A1931);
+}
+</style>
+
 </head>
 <body class="bg-bg text-primary min-h-screen">
 
@@ -46,7 +69,7 @@
             <li>Vous pouvez demander la suppression de votre compte à tout moment.</li>
             <li>Les paiements sont traités par des prestataires sécurisés (Mobile Money).</li>
           </ul>
-          <p class="mt-4">Pour toute question : <span class="font-medium text-accent">lookforhome@lookforhome.com</span></p>
+          <p class="mt-4">Pour toute question : <span class="font-medium text-accent">lookforhomecontact@gmail.com</span></p>
         </div>
         <label class="flex items-start gap-3 mb-6 cursor-pointer">
           <input type="checkbox" id="acceptPrivacy" class="mt-1 w-5 h-5 rounded border-accent text-accent focus:ring-accent">
@@ -92,8 +115,9 @@
       <div class="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center">
         <!-- Gauche : titre & CTA -->
         <div class="hero-left order-2 lg:order-1">
+          <span class="hero-eyebrow fade-up">Sangmélima · Ebolowa · Kribi</span>
           <h1 class="mt-4 text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight text-primary">
-            <span class="hero-title-line block">TROUVEZ votre</span>
+            <span class="hero-title-line block">Trouvez votre</span>
             <span class="hero-title-line block"><span class="hero-highlight-dark">LOGEMENT IDÉAL</span></span>
             <span class="hero-title-line block text-secondary text-2xl sm:text-3xl lg:text-4xl font-bold mt-2">dans le SUD CAMEROUN</span>
           </h1>
@@ -139,6 +163,7 @@
               <img src="assets/city-kribi.jpg" alt="Kribi" loading="eager">
               <figcaption>Kribi</figcaption>
             </figure>
+            <div class="city-float-badge">LookForHome</div>
           </div>
         </div>
       </div>
@@ -148,26 +173,26 @@
   <!-- ========== COMMENT ÇA MARCHE ========== -->
   <section id="comment-ca-marche" class="py-16 md:py-24 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-12 reveal">
+      <div class="text-center mb-12">
         <p class="text-accent text-sm font-semibold tracking-wide uppercase mb-2">Simple &amp; rapide</p>
         <h2 class="text-2xl md:text-3xl font-bold text-primary mb-3">Comment ça marche ?</h2>
         <p class="text-secondary max-w-2xl mx-auto">Trois étapes simples pour trouver ou publier</p>
       </div>
       <div class="grid md:grid-cols-3 gap-6 md:gap-8">
-        <div class="step-card reveal reveal-delay-1">
+        <div class="step-card">
           <div class="step-num">1</div>
           <h3 class="text-xl font-semibold text-primary mb-3">Créez votre compte</h3>
           <p class="text-secondary text-sm leading-relaxed">Inscription rapide en tant que locataire ou bailleur. Renseignez votre WhatsApp.</p>
         </div>
-        <div class="step-card reveal reveal-delay-2">
+        <div class="step-card">
           <div class="step-num">2</div>
           <h3 class="text-xl font-semibold text-primary mb-3">Parcourez ou publiez</h3>
-          <p class="text-secondary text-sm leading-relaxed">Les annonces sont vérifiées avant d’apparaître pour les locataires.</p>
+          <p class="text-secondary text-sm leading-relaxed">Les annonces sont vérifiées par l’admin avant d’apparaître pour les locataires.</p>
         </div>
-        <div class="step-card reveal reveal-delay-3">
+        <div class="step-card">
           <div class="step-num">3</div>
           <h3 class="text-xl font-semibold text-primary mb-3">Débloquez &amp; contactez</h3>
-          <p class="text-secondary text-sm leading-relaxed">Payez la visite ou la mise en contact pour voir les photos et contacter les bailleurs via WhatsApp.</p>
+          <p class="text-secondary text-sm leading-relaxed">Payez la visite ou la mise en contact pour voir les photos et contacter via WhatsApp.</p>
         </div>
       </div>
     </div>
@@ -190,7 +215,7 @@
       <button type="button" class="carousel-btn next" id="carouselNext" style="display:none" aria-label="Suivant">›</button>
       <div class="listings-grid-wrap">
         <div class="listings-track" id="homeListings" class="space-y-4">
-          <p class="text-secondary px-8 py-12">Chargement des annonces veillez patienter…</p>
+          <p class="text-secondary px-8 py-12">Chargement des annonces…</p>
         </div>
       </div>
     </div>
@@ -200,7 +225,7 @@
   <section class="cta-section py-16 bg-gradient-to-r from-primary via-secondary to-accent text-white">
     <div class="max-w-3xl mx-auto px-4 text-center">
       <h2 class="text-2xl md:text-3xl font-bold mb-4">Prêt à trouver ou publier ?</h2>
-      <p class="text-white/90 mb-8 text-lg">Rejoignez LookForHome.</p>
+      <p class="text-white/90 mb-8 text-lg">Rejoignez LookForHome — simple et sécurisé.</p>
       <a href="register.html" class="inline-flex items-center gap-2 bg-white text-primary hover:bg-light font-semibold px-8 py-4 rounded-xl transition shadow-lg">
         Créer mon compte gratuitement
       </a>
@@ -227,8 +252,8 @@
           <h4 class="font-semibold text-white mb-4">Contact</h4>
           <ul class="space-y-2 text-sm">
             <li>WhatsApp : +237 656 059 434</li>
-            <li>sms : +237 687 246 536</li>
-            <li>Email : lookforhome@gmail.com</li>
+             <li>sms : +237 687 246 539</li>
+            <li>Email : lookforhomecontact@gmailcom</li>
           </ul>
         </div>
       </div>
