@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -524,9 +523,9 @@
           return;
         }
         try {
-          sessionStorage.setItem('lfh_pending_tx', linkData.transactionId || '');
-          sessionStorage.setItem('lfh_pending_listing', listingId);
-          sessionStorage.setItem('lfh_payment_link_mode', '1');
+          localStorage.setItem('lfh_pending_tx', linkData.transactionId || '');
+          localStorage.setItem('lfh_pending_listing', listingId);
+          localStorage.setItem('lfh_payment_link_mode', '1');
         } catch (e) {}
         var dest = linkData.paymentLink || window.__lfhPayLink;
         if (dest) {
@@ -539,7 +538,7 @@
           storeFromPayload(data, fid);
           // message adapté gratuit
           try {
-            if (fid) sessionStorage.setItem('lfh_just_paid', fid);
+            if (fid) localStorage.setItem('lfh_just_paid', fid);
           } catch (e) {}
           alert('Accès gratuit activé.\n\nLe logement est disponible dans l\'onglet « Logements débloqués ».');
           window.location.replace('tenant-dashboard.html#debloques');
@@ -641,9 +640,9 @@
           return;
         }
         try {
-          sessionStorage.setItem('lfh_pending_tx', linkData.transactionId || '');
-          sessionStorage.setItem('lfh_pending_listing', listingId);
-          sessionStorage.setItem('lfh_payment_link_mode', '1');
+          localStorage.setItem('lfh_pending_tx', linkData.transactionId || '');
+          localStorage.setItem('lfh_pending_listing', listingId);
+          localStorage.setItem('lfh_payment_link_mode', '1');
         } catch (e) {}
         var dest = linkData.paymentLink || window.__lfhPayLink;
         if (dest) {
@@ -668,8 +667,8 @@
       // Mode CamerPay : ouvrir la page de paiement + poll + confirmation au retour
       if (data.mode === 'camerpay') {
         try {
-          sessionStorage.setItem('lfh_pending_tx', data.transactionId || '');
-          sessionStorage.setItem('lfh_pending_listing', listingId || '');
+          localStorage.setItem('lfh_pending_tx', data.transactionId || '');
+          localStorage.setItem('lfh_pending_listing', listingId || '');
         } catch (e) {}
         var waitMsg = document.getElementById('payWaitMsg') || document.querySelector('#payWaitStep p');
         if (waitMsg) waitMsg.textContent = 'Finalisez le paiement sur CamerPay, puis revenez ici…';
@@ -698,8 +697,8 @@
             if (conf && (conf.unlocked || conf.status === 'SUCCESSFUL' || conf.status === 'SUCCESS')) {
               storeFromPayload(conf, listingId);
               try {
-                sessionStorage.removeItem('lfh_pending_tx');
-                sessionStorage.removeItem('lfh_pending_listing');
+                localStorage.removeItem('lfh_pending_tx');
+                localStorage.removeItem('lfh_pending_listing');
               } catch (e) {}
               forceGoDebloques(listingId);
               return true;
@@ -716,8 +715,8 @@
               clearInterval(poll);
               storeFromPayload(st, listingId);
               try {
-                sessionStorage.removeItem('lfh_pending_tx');
-                sessionStorage.removeItem('lfh_pending_listing');
+                localStorage.removeItem('lfh_pending_tx');
+                localStorage.removeItem('lfh_pending_listing');
               } catch (e) {}
               forceGoDebloques(listingId);
               return;
@@ -809,7 +808,7 @@
   function forceGoDebloques(listingId) {
     console.log('[LFH] REDIRECT debloques', listingId);
     try {
-      if (listingId) sessionStorage.setItem('lfh_just_paid', listingId);
+      if (listingId) localStorage.setItem('lfh_just_paid', listingId);
     } catch (e) {}
     try { closePay(); } catch (e) {}
     alert('Paiement reussi !\n\nVotre annonce debloquee est disponible dans l\'onglet « Logements debloques ».\nVous pouvez y voir les photos et contacter le bailleur pendant 3 jours.');
@@ -880,15 +879,15 @@
   // Retour après lien de paiement CamerPay
   (async function claimAfterPaymentLink() {
     try {
-      var mode = sessionStorage.getItem('lfh_payment_link_mode');
-      var plid = sessionStorage.getItem('lfh_pending_listing');
+      var mode = localStorage.getItem('lfh_payment_link_mode');
+      var plid = localStorage.getItem('lfh_pending_listing');
       if (mode === '1' && plid && token()) {
         var conf = await api('POST', '/visits/claim-link-payment', { listingId: plid });
         if (conf && conf.unlocked) {
           storeFromPayload(conf, plid);
-          sessionStorage.removeItem('lfh_payment_link_mode');
-          sessionStorage.removeItem('lfh_pending_listing');
-          sessionStorage.removeItem('lfh_pending_tx');
+          localStorage.removeItem('lfh_payment_link_mode');
+          localStorage.removeItem('lfh_pending_listing');
+          localStorage.removeItem('lfh_pending_tx');
           alert('Paiement enregistré. Votre logement est dans « Logements débloqués ».');
           showTab('unlocked');
           renderUnlockedFolder();
@@ -941,7 +940,60 @@
   window.lfhDoPay = submitPay;
   window.lfhOpenPay = openPay;
 
+  
+  async function recoverPaymentsOnLoad() {
+    if (!token()) return;
+    try {
+      var rec = await api('POST', '/visits/recover', {});
+      if (rec && rec.recovered && rec.recovered.length) {
+        (rec.recovered || []).forEach(function (id) {
+          try {
+            var raw = localStorage.getItem('lfh_unlocks') || '{}';
+            var map = JSON.parse(raw);
+            map[id] = { until: new Date(Date.now() + DAYS_MS).toISOString() };
+            localStorage.setItem('lfh_unlocks', JSON.stringify(map));
+          } catch (e) {}
+        });
+        updateBadge();
+        renderUnlockedFolder();
+        loadListings();
+      }
+      // Claim lien de paiement mémorisé
+      var mode = localStorage.getItem('lfh_payment_link_mode');
+      var plid = localStorage.getItem('lfh_pending_listing');
+      if (mode === '1' && plid) {
+        try {
+          var conf = await api('POST', '/visits/claim-link-payment', { listingId: plid });
+          if (conf && conf.unlocked) {
+            storeFromPayload(conf, plid);
+            localStorage.removeItem('lfh_payment_link_mode');
+            localStorage.removeItem('lfh_pending_listing');
+            localStorage.removeItem('lfh_pending_tx');
+            renderUnlockedFolder();
+            loadListings();
+          }
+        } catch (e2) { console.warn('claim', e2); }
+      }
+      var ptx = localStorage.getItem('lfh_pending_tx');
+      if (ptx && !String(ptx).startsWith('LINK-')) {
+        try {
+          var st = await api('GET', '/visits/status/' + encodeURIComponent(ptx));
+          if (st && (st.unlocked || st.status === 'SUCCESSFUL' || st.status === 'SUCCESS')) {
+            storeFromPayload(st, localStorage.getItem('lfh_pending_listing'));
+            localStorage.removeItem('lfh_pending_tx');
+            localStorage.removeItem('lfh_pending_listing');
+            renderUnlockedFolder();
+            loadListings();
+          }
+        } catch (e3) {}
+      }
+    } catch (e) {
+      console.warn('recover', e);
+    }
+  }
+
   updateBadge();
+  recoverPaymentsOnLoad();
   loadListings().then(function () {
     var hash = (location.hash || '').replace('#', '');
     if (hash === 'debloques' || hash.indexOf('debloques') === 0) {
@@ -949,9 +1001,9 @@
       (async function resumePendingPay() {
         var ptx = null, plid = null, paid = null;
         try {
-          ptx = sessionStorage.getItem('lfh_pending_tx');
-          plid = sessionStorage.getItem('lfh_pending_listing');
-          paid = sessionStorage.getItem('lfh_just_paid');
+          ptx = localStorage.getItem('lfh_pending_tx');
+          plid = localStorage.getItem('lfh_pending_listing');
+          paid = localStorage.getItem('lfh_just_paid');
         } catch (e) {}
         if (ptx) {
           try {
@@ -969,14 +1021,14 @@
             } catch (e2) { console.warn(e2); }
           }
           try {
-            sessionStorage.removeItem('lfh_pending_tx');
-            sessionStorage.removeItem('lfh_pending_listing');
+            localStorage.removeItem('lfh_pending_tx');
+            localStorage.removeItem('lfh_pending_listing');
           } catch (e) {}
         }
         await renderUnlockedFolder();
         updateBadge();
         var focus = paid || plid;
-        try { sessionStorage.removeItem('lfh_just_paid'); } catch (e) {}
+        try { localStorage.removeItem('lfh_just_paid'); } catch (e) {}
         if (focus) {
           setTimeout(function () {
             var el = document.getElementById('unlock-' + focus);
